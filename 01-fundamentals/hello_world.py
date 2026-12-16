@@ -4,4 +4,5 @@
 print("Hello, World!")
 
 print("My name is Von.")
-print("This is the beginning of my Python journey.")
+print("This is the beginning of my Python journey. :)")
+
