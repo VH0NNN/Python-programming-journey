@@ -1,10 +1,12 @@
-# My first Python program
-# Python Programming Journey - December 2026
-#17/12/26
+student_name = input("student name: ")
 
-print("Hello, World!")
+grade_1 = input("Grade 1: ")
+grade_2 = input("Grade 2: ")
 
-print("My name is Von.")
-print("This is the beginning of my Python journey.")
+grade_1_num = float(grade_1)
+grade_2_num = float(grade_2)
 
+average = (grade_1_num + grade_2_num) / 2
 
+print("student: ", student_name)
+print("average: ", average)
