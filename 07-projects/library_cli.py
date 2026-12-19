@@ -3,7 +3,8 @@ books = ["Clean Code", "Python Crash Course"]
 while True:
     print("1. View Books")
     print("2. Add a Book")
-    print("3. Exit")
+    print("3. Remove a Book")
+    print("4. Exit")
 
     choice = input("Choose an option: ")
 
@@ -14,10 +15,20 @@ while True:
     elif choice == "2":
         new_book = input("Enter book title: ")
         books.append(new_book)
-        
-    elif choice == "3":
-        print("Goodbye!")   
 
-        break  
+    elif choice == "3":
+        title = input("Enter book title to remove: ")
+        if title in books:
+            books.remove(title)
+            print("Removed:", title)
+        else:
+            print("Book not found.")
+    
+    elif choice == "4":
+        print("Goodbye!")
+        break
+
+        
     else:
         print("Invalid Option.")
+        
