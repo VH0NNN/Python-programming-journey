@@ -19,7 +19,7 @@ This repository contains my exercises, notes, experiments, and projects as I con
 - [ ] Modules and Libraries
 - [ ] APIs and Automation
 - [ ] Databases
-- [ ] Data Science and Machine Learning
+- [ ] Machine Learning
 - [ ] AI Development
 
 ## Projects
