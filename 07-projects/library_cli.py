@@ -5,7 +5,10 @@ def load_books():
         with open("books.json", "r") as file:
             return json.load(file)
     except FileNotFoundError:
-        return ["Clean Code", "Python Crash Course"]
+        return [
+            {"title": "Clean Code", "status": "available"},
+            {"title": "Python Crash Course", "status": "available"}
+        ]
 
 books = load_books()   
 
@@ -15,42 +18,71 @@ def save_books():
 
 def view_books():
     for book in books:
-        print(book) 
+        print(f"{book['title']} - {book['status']}")
 
 def add_book():
-    new_book = input("Enter book title: ")
-    books.append(new_book)
-    save_books()  
-    print("Added:", new_book)
+    title = input("Enter book title: ")
+    books.append({"title": title, "status": "available"})
+    save_books()
+    print("Added:", title)
 
 def remove_book():
     title = input("Enter book title to remove: ")
-    if title in books:
-        books.remove(title)
-        save_books()  
-        print("Removed:", title)
-    else:
-        print("Book not found.")
+    for book in books:
+        if book["title"].lower() == title.lower():
+            books.remove(book)
+            save_books()
+            print("Removed:", book["title"])
+            return
+    print("Book not found.")
 
 def search_books():
     keyword = input("Enter title or keyword to search: ").lower()
     found = False
 
     for book in books:
-        if keyword in book.lower():
-            print("Found:", book)
+        if keyword in book["title"].lower():
+            print(f"Found: {book['title']} - {book['status']}")
             found = True
 
     if not found:
         print("No matching books found.")
 
+def borrow_book():
+    title = input("Enter book title to borrow: ")
+    for book in books:
+        if book["title"].lower() == title.lower():
+            if book["status"] == "available":
+                book["status"] = "borrowed"
+                save_books()
+                print("Borrowed:", book["title"])
+            else:
+                print("That book is already borrowed.")
+            return
+    print("Book not found.")
+
+
+def return_book():
+    title = input("Enter book title to return: ")
+    for book in books:
+        if book["title"].lower() == title.lower():
+            if book["status"] == "borrowed":
+                book["status"] = "available"
+                save_books()
+                print("Returned:", book["title"])
+            else:
+                print("That book is already available.")
+            return
+    print("Book not found.")
 
 while True:
     print("1. View Books")
     print("2. Add a Book")
     print("3. Remove a Book")
     print("4. Search a Book")
-    print("5. Exit")
+    print("5. Borrow a Book")
+    print("6. Return a Book")
+    print("7. Exit")
 
     choice = input("Choose an option: ")
 
@@ -62,9 +94,11 @@ while True:
         remove_book()
     elif choice == "4":
         search_books()
-    elif choice == "5":
-        print("Goodbye!")
-        break
+    elif choice == "5": borrow_book()
+    elif choice == "6": return_book()
+    elif choice == "7":
+            print("Goodbye!")
+            break
     else:
         print("Invalid Option.")
         
