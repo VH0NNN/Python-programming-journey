@@ -1,5 +1,18 @@
 books = ["Clean Code", "Python Crash Course"]
 
+def view_books():
+    for book in books:
+        print(book)
+
+def add_book():
+    new_book = input("Enter Book Title: ")
+    if title in books:
+        books.remove(title)
+        print("Removed: ")
+    else:
+        print("Book not found.")
+        
+
 while True:
     print("1. View Books")
     print("2. Add a Book")
