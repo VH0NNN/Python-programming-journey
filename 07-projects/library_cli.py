@@ -1,17 +1,31 @@
-books = ["Clean Code", "Python Crash Course"]
+import json
+
+books = ["Clean Code", "Python Crash Course"]   
+
+def save_books():
+    with open("books.json", "w") as file:
+        json.dump(books, file)
 
 def view_books():
     for book in books:
-        print(book)
+        print(book) 
 
 def add_book():
-    new_book = input("Enter Book Title: ")
+    new_book = input("Enter book title: ")
+    books.append(new_book)
+    save_books()  
+    print("Added:", new_book)
+
+def remove_book():
+    title = input("Enter book title to remove: ")
     if title in books:
         books.remove(title)
-        print("Removed: ")
+        save_books()  
+        print("Removed:", title)
     else:
         print("Book not found.")
-        
+
+
 
 while True:
     print("1. View Books")
@@ -22,26 +36,14 @@ while True:
     choice = input("Choose an option: ")
 
     if choice == "1":
-        for book in books:
-            print(book)
-
+        view_books()
     elif choice == "2":
-        new_book = input("Enter book title: ")
-        books.append(new_book)
-
+        add_book()
     elif choice == "3":
-        title = input("Enter book title to remove: ")
-        if title in books:
-            books.remove(title)
-            print("Removed:", title)
-        else:
-            print("Book not found.")
-    
+        remove_book()
     elif choice == "4":
         print("Goodbye!")
         break
-
-        
     else:
         print("Invalid Option.")
         
