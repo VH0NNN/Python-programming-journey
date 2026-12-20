@@ -32,13 +32,25 @@ def remove_book():
     else:
         print("Book not found.")
 
+def search_books():
+    keyword = input("Enter title or keyword to search: ").lower()
+    found = False
+
+    for book in books:
+        if keyword in book.lower():
+            print("Found:", book)
+            found = True
+
+    if not found:
+        print("No matching books found.")
 
 
 while True:
     print("1. View Books")
     print("2. Add a Book")
     print("3. Remove a Book")
-    print("4. Exit")
+    print("4. Search a Book")
+    print("5. Exit")
 
     choice = input("Choose an option: ")
 
@@ -49,6 +61,8 @@ while True:
     elif choice == "3":
         remove_book()
     elif choice == "4":
+        search_books()
+    elif choice == "5":
         print("Goodbye!")
         break
     else:
