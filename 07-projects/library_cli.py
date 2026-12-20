@@ -1,6 +1,13 @@
 import json
 
-books = ["Clean Code", "Python Crash Course"]   
+def load_books():
+    try:
+        with open("books.json", "r") as file:
+            return json.load(file)
+    except FileNotFoundError:
+        return ["Clean Code", "Python Crash Course"]
+
+books = load_books()   
 
 def save_books():
     with open("books.json", "w") as file:
