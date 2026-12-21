@@ -1,39 +1,34 @@
-# Python Programming Journey 🐍
+# Python Programming Journey
 
-A personal repository documenting my journey of learning Python, improving my programming skills, and building practical projects.
-
-## About
-
-I'm documenting my progress from Python fundamentals to more advanced concepts, with a long-term interest in software development, automation, and artificial intelligence.
-
-This repository contains my exercises, notes, experiments, and projects as I continue learning.
+My hands-on journey learning Python by building practical projects—progressing from fundamentals to APIs, databases, machine learning, and full development.
 
 ## Learning Roadmap
+- [x] **01 - Fundamentals** (variables, input, conditionals, loops, functions)
+- [ ] **APIs & Automation**
+- [ ] **Databases**
+- [ ] **Machine Learning**
+- [ ] **Development**
+- [x] **07 - Projects**
 
-- [ ] Python Fundamentals
-- [ ] Conditional Statements and Loops
-- [ ] Data Structures
-- [ ] Functions
-- [ ] File Handling
-- [ ] Object-Oriented Programming
-- [ ] Modules and Libraries
-- [ ] APIs and Automation
-- [ ] Databases
-- [ ] Machine Learning
-- [ ] AI Development
+## Completed Projects
 
-## Projects
+### CLI Library Management System (`07-projects/library_cli.py`)
+A command-line library app with persistent storage using JSON.
 
-| Project                   | Description                          | Status  |
-| ------------------------- | ------------------------------------ | ------- |
-| Calculator                | Basic Python calculator              | Planned |
-| Expense Tracker           | Personal expense management          | Planned |
-| Library Management System | Rebuilding my C project using Python | Planned |
+**Features:**
+- View books with numbered list, status, and borrower info
+- Add books (with empty-input and duplicate-title checks)
+- Remove, borrow, and return books by number (with input validation)
+- Case-insensitive partial title search
+- Automatic save/load using `books.json`
 
-## Progress Log
+**Concepts Practiced:**
+- Functions & reusable helper functions (`pick_book()`)
+- Lists & dictionaries
+- File I/O with `json` (`load` / `dump`)
+- Loops (`while`, `for`, `enumerate`)
+- Error handling (`try` / `except FileNotFoundError`, `ValueError`)
 
-### December 2026
-
-- Starting my Python programming journey.
-- Setting up my development environment and GitHub repository.
-
+## How to Run
+```bash
+python 07-projects/library_cli.py
