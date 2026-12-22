@@ -1,4 +1,7 @@
+import time
 import requests
+
+CACHE_TTL = 300  # 5 minutes (in seconds)
 
 
 def fetch_weather(lat, lon):
@@ -101,9 +104,10 @@ while True:
         continue
 
     cache_key = f"{lat:.4f},{lon:.4f}"
+    now = time.time()
 
-    if cache_key in cache:
-        data, name = cache[cache_key]
+    if cache_key in cache and (now - cache[cache_key][2]) < CACHE_TTL:
+        data, name, _ = cache[cache_key]
         source = "cache (instant)"
     else:
         data = fetch_weather(lat, lon)
@@ -111,7 +115,7 @@ while True:
             if name is None:
                 location = fetch_location_name(lat, lon)
                 name = f"{location} ({lat:.4f}, {lon:.4f})"
-            cache[cache_key] = (data, name)
+            cache[cache_key] = (data, name, now)
         source = "live API"
 
     if data:
@@ -119,10 +123,10 @@ while True:
         units = data["current_units"]
         tz_name = data.get("timezone", "Unknown")
         tz_abbr = data.get("timezone_abbreviation", "")
-        local_time = current.get("time", "Unknown").replace("T", " ")
+        last_updated = current.get("time", "Unknown").replace("T", " ")
 
         print(f"\n=== {name} Weather [{source}] ===")
-        print(f"Local Time:    {local_time} ({tz_name} / {tz_abbr})")
+        print(f"Last Updated:  {last_updated} ({tz_name} / {tz_abbr})")
         print(f"Temperature:   {current['temperature_2m']}{units['temperature_2m']}")
         print(f"Humidity:      {current['relative_humidity_2m']}{units['relative_humidity_2m']}")
         print(f"Precipitation: {current['precipitation']} {units['precipitation']}")
