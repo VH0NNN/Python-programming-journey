@@ -22,6 +22,21 @@ def fetch_weather(lat, lon):
     return response.json()
 
 
+def get_custom_coordinates():
+    try:
+        lat = float(input("Enter latitude (-90 to 90): ").strip())
+        lon = float(input("Enter longitude (-180 to 180): ").strip())
+    except ValueError:
+        print("Invalid input. Please enter numeric coordinates.")
+        return None
+
+    if not (-90 <= lat <= 90) or not (-180 <= lon <= 180):
+        print("Coordinates out of range.")
+        return None
+
+    return lat, lon
+
+
 CITIES = {
     "1": ("Lapu-Lapu / Cebu", 10.31272592366545, 123.9599123185659),
     "2": ("Manila", 14.5995, 120.9842),
@@ -35,27 +50,36 @@ while True:
     print("\n=== Philippine Weather CLI ===")
     for key, (name, _, _) in CITIES.items():
         print(f"{key}. {name}")
-    print("5. Exit")
+    print("5. Enter custom coordinates")
+    print("6. Exit")
 
-    choice = input("Choose a city: ").strip()
+    choice = input("Choose an option: ").strip()
 
-    if choice == "5":
+    if choice == "6":
         print("Goodbye!")
         break
 
-    if choice not in CITIES:
-        print("Invalid city choice.")
+    if choice == "5":
+        coords = get_custom_coordinates()
+        if not coords:
+            continue
+        lat, lon = coords
+        name = f"Custom ({lat:.4f}, {lon:.4f})"
+    elif choice in CITIES:
+        name, lat, lon = CITIES[choice]
+    else:
+        print("Invalid choice.")
         continue
 
-    name, lat, lon = CITIES[choice]
+    cache_key = f"{lat:.4f},{lon:.4f}"
 
-    if choice in cache:
-        data = cache[choice]
+    if cache_key in cache:
+        data = cache[cache_key]
         source = "cache (instant)"
     else:
         data = fetch_weather(lat, lon)
         if data:
-            cache[choice] = data
+            cache[cache_key] = data
         source = "live API"
 
     if data:
