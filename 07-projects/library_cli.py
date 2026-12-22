@@ -5,10 +5,14 @@ import requests
 
 def fetch_book_info(title):
     url = "https://openlibrary.org/search.json"
-    params = {"q": title, "limit": 3}
+    params = {
+        "q": title,
+        "limit": 3,
+        "fields": "title,author_name,first_publish_year",
+    }
 
     try:
-        response = requests.get(url, params=params, timeout=5)
+        response = requests.get(url, params=params, timeout=15)
     except requests.RequestException as err:
         print("Network error:", err)
         return None

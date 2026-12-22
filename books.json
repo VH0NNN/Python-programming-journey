@@ -19,5 +19,12 @@
     "year": 2015,
     "status": "available",
     "borrower": null
+  },
+  {
+    "title": "Atomic Habits",
+    "author": "James Clear",
+    "year": 2016,
+    "status": "available",
+    "borrower": null
   }
 ]
