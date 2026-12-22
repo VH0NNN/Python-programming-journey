@@ -64,10 +64,12 @@ def view_books():
         print("No books in the library.")
         return
     for index, book in enumerate(books, start=1):
+        author = book.get("author", "Unknown")
+        year = book.get("year", "Unknown")
         if book["status"] == "borrowed":
-            print(f"{index}. {book['title']} - borrowed by {book['borrower']}")
+            print(f"{index}. {book['title']} by {author} ({year}) - borrowed by {book['borrower']}")
         else:
-            print(f"{index}. {book['title']} - {book['status']}")
+            print(f"{index}. {book['title']} by {author} ({year}) - {book['status']}")
 
 
 def pick_book(prompt):
