@@ -7,7 +7,11 @@ def fetch_book_info(title):
     url = "https://openlibrary.org/search.json"
     params = {"q": title, "limit": 3}
 
-    response = requests.get(url, params=params)
+    try:
+        response = requests.get(url, params=params, timeout=5)
+    except requests.RequestException as err:
+        print("Network error:", err)
+        return None
 
     if response.status_code != 200:
         print("Request failed with status code:", response.status_code)
@@ -122,14 +126,19 @@ def remove_book():
 
 
 def search_books():
-    keyword = input("Enter title or keyword to search: ").lower()
+    keyword = input("Enter title, author, or keyword to search: ").strip().lower()
+    if not keyword:
+        print("Search term cannot be empty.")
+        return
     found = False
     for index, book in enumerate(books, start=1):
-        if keyword in book["title"].lower():
+        author = book.get("author", "Unknown")
+        year = book.get("year", "Unknown")
+        if keyword in book["title"].lower() or keyword in author.lower():
             if book["status"] == "borrowed":
-                print(f"Found: {index}. {book['title']} - borrowed by {book['borrower']}")
+                print(f"Found: {index}. {book['title']} by {author} ({year}) - borrowed by {book['borrower']}")
             else:
-                print(f"Found: {index}. {book['title']} - {book['status']}")
+                print(f"Found: {index}. {book['title']} by {author} ({year}) - {book['status']}")
             found = True
     if not found:
         print("No matching books found.")

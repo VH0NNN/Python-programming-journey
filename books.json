@@ -1,0 +1,23 @@
+[
+  {
+    "title": "Clean Code",
+    "author": "Robert C. Martin",
+    "year": 2008,
+    "status": "available",
+    "borrower": null
+  },
+  {
+    "title": "Algorithms to Live By",
+    "author": "Brian Christian",
+    "year": 2016,
+    "status": "available",
+    "borrower": null
+  },
+  {
+    "title": "Python crash course",
+    "author": "Eric Matthes",
+    "year": 2015,
+    "status": "available",
+    "borrower": null
+  }
+]
