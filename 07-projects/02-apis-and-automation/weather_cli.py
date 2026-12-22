@@ -6,7 +6,8 @@ def fetch_weather(lat, lon):
     params = {
         "latitude": lat,
         "longitude": lon,
-        "current": "temperature_2m,relative_humidity_2m,wind_speed_10m",
+        "current": "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m",
+        "timezone": "auto",
     }
 
     try:
@@ -116,7 +117,13 @@ while True:
     if data:
         current = data["current"]
         units = data["current_units"]
+        tz_name = data.get("timezone", "Unknown")
+        tz_abbr = data.get("timezone_abbreviation", "")
+        local_time = current.get("time", "Unknown").replace("T", " ")
+
         print(f"\n=== {name} Weather [{source}] ===")
-        print(f"Temperature: {current['temperature_2m']}{units['temperature_2m']}")
-        print(f"Humidity:    {current['relative_humidity_2m']}{units['relative_humidity_2m']}")
-        print(f"Wind Speed:  {current['wind_speed_10m']} {units['wind_speed_10m']}")
+        print(f"Local Time:    {local_time} ({tz_name} / {tz_abbr})")
+        print(f"Temperature:   {current['temperature_2m']}{units['temperature_2m']}")
+        print(f"Humidity:      {current['relative_humidity_2m']}{units['relative_humidity_2m']}")
+        print(f"Precipitation: {current['precipitation']} {units['precipitation']}")
+        print(f"Wind Speed:    {current['wind_speed_10m']} {units['wind_speed_10m']}")
