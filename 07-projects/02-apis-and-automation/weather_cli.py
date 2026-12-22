@@ -22,6 +22,34 @@ def fetch_weather(lat, lon):
     return response.json()
 
 
+def fetch_location_name(lat, lon):
+    url = "https://nominatim.openstreetmap.org/reverse"
+    params = {"lat": lat, "lon": lon, "format": "json"}
+    headers = {"User-Agent": "PythonWeatherCLI/1.0"}
+
+    try:
+        response = requests.get(url, params=params, headers=headers, timeout=10)
+    except requests.RequestException:
+        return "Unknown Location"
+
+    if response.status_code != 200:
+        return "Unknown Location"
+
+    address = response.json().get("address", {})
+    city = (
+        address.get("city")
+        or address.get("town")
+        or address.get("municipality")
+        or address.get("village")
+        or address.get("county")
+    )
+    country = address.get("country", "")
+
+    if city and country:
+        return f"{city}, {country}"
+    return country or "Unknown Location"
+
+
 def get_custom_coordinates():
     try:
         lat = float(input("Enter latitude (-90 to 90): ").strip())
@@ -64,7 +92,7 @@ while True:
         if not coords:
             continue
         lat, lon = coords
-        name = f"Custom ({lat:.4f}, {lon:.4f})"
+        name = None
     elif choice in CITIES:
         name, lat, lon = CITIES[choice]
     else:
@@ -74,12 +102,15 @@ while True:
     cache_key = f"{lat:.4f},{lon:.4f}"
 
     if cache_key in cache:
-        data = cache[cache_key]
+        data, name = cache[cache_key]
         source = "cache (instant)"
     else:
         data = fetch_weather(lat, lon)
         if data:
-            cache[cache_key] = data
+            if name is None:
+                location = fetch_location_name(lat, lon)
+                name = f"{location} ({lat:.4f}, {lon:.4f})"
+            cache[cache_key] = (data, name)
         source = "live API"
 
     if data:
