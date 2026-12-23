@@ -170,8 +170,13 @@ while True:
     print("5. Search by city name")
     print("6. Enter custom coordinates")
     print("7. Exit")
+    print("Tip: Add 'r' to force refresh (e.g., 1r)")
 
-    choice = input("Choose an option: ").strip()
+    choice = input("Choose an option: ").strip().lower()
+
+    force_refresh = choice.endswith("r") and choice != "r"
+    if force_refresh:
+        choice = choice[:-1]
 
     if choice == "7":
         print("Goodbye!")
@@ -201,9 +206,10 @@ while True:
     cache_key = f"{lat:.4f},{lon:.4f}"
     now = time.time()
 
-    if cache_key in cache and (now - cache[cache_key][2]) < CACHE_TTL:
-        data, name, _ = cache[cache_key]
-        source = "cache (instant)"
+    if not force_refresh and cache_key in cache and (now - cache[cache_key][2]) < CACHE_TTL:
+        data, name, saved_at = cache[cache_key]
+        age = int(now - saved_at)
+        source = f"cache: {age}s old"
     else:
         data = fetch_weather(lat, lon)
         if data:
@@ -211,7 +217,7 @@ while True:
                 location = fetch_location_name(lat, lon)
                 name = f"{location} ({lat:.4f}, {lon:.4f})"
             cache[cache_key] = (data, name, now)
-        source = "live API"
+        source = "live API (forced)" if force_refresh else "live API"
 
     if data:
         display_weather(name, data, source)
