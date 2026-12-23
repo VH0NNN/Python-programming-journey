@@ -94,6 +94,33 @@ def fetch_location_name(lat, lon):
     return country or "Unknown Location"
 
 
+def search_city(query):
+    url = "https://nominatim.openstreetmap.org/search"
+    params = {"q": query, "format": "json", "limit": 1}
+    headers = {"User-Agent": "PythonWeatherCLI/1.0"}
+
+    try:
+        response = requests.get(url, params=params, headers=headers, timeout=10)
+    except requests.RequestException as err:
+        print("Network error:", err)
+        return None
+
+    if response.status_code != 200:
+        print("Search failed with status code:", response.status_code)
+        return None
+
+    results = response.json()
+    if not results:
+        print(f"No location found for '{query}'.")
+        return None
+
+    place = results[0]
+    lat = float(place["lat"])
+    lon = float(place["lon"])
+    name = place.get("display_name", query)
+    return name, lat, lon
+
+
 def get_custom_coordinates():
     try:
         lat = float(input("Enter latitude (-90 to 90): ").strip())
@@ -140,16 +167,26 @@ while True:
     print("\n=== Philippine Weather CLI ===")
     for key, (name, _, _) in CITIES.items():
         print(f"{key}. {name}")
-    print("5. Enter custom coordinates")
-    print("6. Exit")
+    print("5. Search by city name")
+    print("6. Enter custom coordinates")
+    print("7. Exit")
 
     choice = input("Choose an option: ").strip()
 
-    if choice == "6":
+    if choice == "7":
         print("Goodbye!")
         break
 
     if choice == "5":
+        query = input("Enter city name: ").strip()
+        if not query:
+            print("City name cannot be empty.")
+            continue
+        result = search_city(query)
+        if not result:
+            continue
+        name, lat, lon = result
+    elif choice == "6":
         coords = get_custom_coordinates()
         if not coords:
             continue
