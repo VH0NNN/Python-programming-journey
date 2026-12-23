@@ -109,8 +109,72 @@ def get_custom_coordinates():
     return lat, lon
 
 
+def display_weather(name, data, source):
+    current = data["current"]
+    units = data["current_units"]
+    tz_name = data.get("timezone", "Unknown")
+    tz_abbr = data.get("timezone_abbreviation", "")
+    last_updated = format_time(current.get("time", "Unknown"))
+    code = current.get("weather_code")
+    condition = WEATHER_CODES.get(code, f"Unknown (code {code})")
+
+    print(f"\n=== {name} Weather [{source}] ===")
+    print(f"Last Updated:  {last_updated} ({tz_name} / {tz_abbr})")
+    print(f"Condition:     {condition}")
+    print(f"Temperature:   {current['temperature_2m']}{units['temperature_2m']}")
+    print(f"Humidity:      {current['relative_humidity_2m']}{units['relative_humidity_2m']}")
+    print(f"Precipitation: {current['precipitation']} {units['precipitation']}")
+    print(f"Wind Speed:    {current['wind_speed_10m']} {units['wind_speed_10m']}")
+
+
 CITIES = {
     "1": ("Lapu-Lapu / Cebu", 10.31272592366545, 123.9599123185659),
     "2": ("Manila", 14.5995, 120.9842),
     "3": ("Davao City", 7.1907, 125.4553),
-    "4": ("Baguio", 16.4023, 120.596
+    "4": ("Baguio", 16.4023, 120.5960),
+}
+
+cache = {}
+
+while True:
+    print("\n=== Philippine Weather CLI ===")
+    for key, (name, _, _) in CITIES.items():
+        print(f"{key}. {name}")
+    print("5. Enter custom coordinates")
+    print("6. Exit")
+
+    choice = input("Choose an option: ").strip()
+
+    if choice == "6":
+        print("Goodbye!")
+        break
+
+    if choice == "5":
+        coords = get_custom_coordinates()
+        if not coords:
+            continue
+        lat, lon = coords
+        name = None
+    elif choice in CITIES:
+        name, lat, lon = CITIES[choice]
+    else:
+        print("Invalid choice.")
+        continue
+
+    cache_key = f"{lat:.4f},{lon:.4f}"
+    now = time.time()
+
+    if cache_key in cache and (now - cache[cache_key][2]) < CACHE_TTL:
+        data, name, _ = cache[cache_key]
+        source = "cache (instant)"
+    else:
+        data = fetch_weather(lat, lon)
+        if data:
+            if name is None:
+                location = fetch_location_name(lat, lon)
+                name = f"{location} ({lat:.4f}, {lon:.4f})"
+            cache[cache_key] = (data, name, now)
+        source = "live API"
+
+    if data:
+        display_weather(name, data, source)
