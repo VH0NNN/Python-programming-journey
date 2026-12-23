@@ -3,6 +3,13 @@ import requests
 
 CACHE_TTL = 300  # 5 minutes (in seconds)
 
+def format_time(iso_time):
+    try:
+        dt = datetime.fromisoformat(iso_time)
+        return dt.strftime("%b %d, %Y at %I:%M %p").replace(" 0", " ")
+    except ValueError:
+        return iso_time.replace("T", " ")
+
 
 def fetch_weather(lat, lon):
     url = "https://api.open-meteo.com/v1/forecast"
