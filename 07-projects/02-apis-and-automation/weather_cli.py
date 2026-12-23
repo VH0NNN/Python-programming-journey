@@ -1,7 +1,40 @@
 import time
+from datetime import datetime
 import requests
 
 CACHE_TTL = 300  # 5 minutes (in seconds)
+
+WEATHER_CODES = {
+    0: "Clear sky",
+    1: "Mainly clear",
+    2: "Partly cloudy",
+    3: "Overcast",
+    45: "Fog",
+    48: "Depositing rime fog",
+    51: "Light drizzle",
+    53: "Moderate drizzle",
+    55: "Dense drizzle",
+    56: "Light freezing drizzle",
+    57: "Dense freezing drizzle",
+    61: "Light rain",
+    63: "Moderate rain",
+    65: "Heavy rain",
+    66: "Light freezing rain",
+    67: "Heavy freezing rain",
+    71: "Light snow",
+    73: "Moderate snow",
+    75: "Heavy snow",
+    77: "Snow grains",
+    80: "Light rain showers",
+    81: "Moderate rain showers",
+    82: "Violent rain showers",
+    85: "Light snow showers",
+    86: "Heavy snow showers",
+    95: "Thunderstorm",
+    96: "Thunderstorm with slight hail",
+    99: "Thunderstorm with heavy hail",
+}
+
 
 def format_time(iso_time):
     try:
@@ -16,7 +49,7 @@ def fetch_weather(lat, lon):
     params = {
         "latitude": lat,
         "longitude": lon,
-        "current": "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m",
+        "current": "temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m",
         "timezone": "auto",
     }
 
@@ -80,61 +113,4 @@ CITIES = {
     "1": ("Lapu-Lapu / Cebu", 10.31272592366545, 123.9599123185659),
     "2": ("Manila", 14.5995, 120.9842),
     "3": ("Davao City", 7.1907, 125.4553),
-    "4": ("Baguio", 16.4023, 120.5960),
-}
-
-cache = {}
-
-while True:
-    print("\n=== Philippine Weather CLI ===")
-    for key, (name, _, _) in CITIES.items():
-        print(f"{key}. {name}")
-    print("5. Enter custom coordinates")
-    print("6. Exit")
-
-    choice = input("Choose an option: ").strip()
-
-    if choice == "6":
-        print("Goodbye!")
-        break
-
-    if choice == "5":
-        coords = get_custom_coordinates()
-        if not coords:
-            continue
-        lat, lon = coords
-        name = None
-    elif choice in CITIES:
-        name, lat, lon = CITIES[choice]
-    else:
-        print("Invalid choice.")
-        continue
-
-    cache_key = f"{lat:.4f},{lon:.4f}"
-    now = time.time()
-
-    if cache_key in cache and (now - cache[cache_key][2]) < CACHE_TTL:
-        data, name, _ = cache[cache_key]
-        source = "cache (instant)"
-    else:
-        data = fetch_weather(lat, lon)
-        if data:
-            if name is None:
-                location = fetch_location_name(lat, lon)
-                name = f"{location} ({lat:.4f}, {lon:.4f})"
-            cache[cache_key] = (data, name, now)
-        source = "live API"
-
-    if data:
-        current = data["current"]
-        units = data["current_units"]
-        tz_name = data.get("timezone", "Unknown")
-        tz_abbr = data.get("timezone_abbreviation", "")
-        last_updated = current.get("time", "Unknown").replace("T", " ")
-
-        print(f"\n=== {name} Weather [{source}] ===")
-        print(f"Last Updated:  {last_updated} ({tz_name} / {tz_abbr})")
-        print(f"Temperature:   {current['temperature_2m']}{units['temperature_2m']}")
-        print(f"Humidity:      {current['relative_humidity_2m']}{units['relative_humidity_2m']}")
-        print(f"Precipitation: {current['precipitation']} {units['precipitation']}")
-        print(f"Wind Speed:    {current['wind_speed_10m']} {units['wind_speed_10m']}")
+    "4": ("Baguio", 16.4023, 120.596
