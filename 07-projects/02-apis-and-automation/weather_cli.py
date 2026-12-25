@@ -187,18 +187,39 @@ CITIES = {
     "4": ("Baguio", 16.4023, 120.5960),
 }
 
+def display_menu(cache, now):
+    width = 46
+    border = "=" * width
+    divider = "-" * width
+
+    print(f"\n{border}")
+    print(f"| {'Philippine Weather CLI'.center(width - 4)} |")
+    print(divider)
+    print(f"| {'Preset Cities':<{width - 4}} |")
+    for key, (name, lat, lon) in CITIES.items():
+        cache_key = f"{lat:.4f},{lon:.4f}"
+        badge = ""
+        if cache_key in cache:
+            age = int(now - cache[cache_key][2])
+            if age < CACHE_TTL:
+                badge = f" [cached {age}s]"
+        entry = f"  {key}. {name}{badge}"
+        print(f"| {entry:<{width - 4}} |")
+    print(divider)
+    print(f"| {'Other Options':<{width - 4}} |")
+    print(f"| {'  5. Search by city name':<{width - 4}} |")
+    print(f"| {'  6. Enter custom coordinates':<{width - 4}} |")
+    print(f"| {'  7. Exit':<{width - 4}} |")
+    print(border)
+    print("Tip: Append 'r' to force refresh (e.g., 1r)")
+
+
 cache = {}
 
 while True:
-    print("\n=== Philippine Weather CLI ===")
-    for key, (name, _, _) in CITIES.items():
-        print(f"{key}. {name}")
-    print("5. Search by city name")
-    print("6. Enter custom coordinates")
-    print("7. Exit")
-    print("Tip: Add 'r' to force refresh (e.g., 1r)")
+    display_menu(cache, time.time())
 
-    choice = input("Choose an option: ").strip().lower()
+    choice = input("Choose an option (1-7): ").strip().lower()
 
     force_refresh = choice.endswith("r") and choice != "r"
     if force_refresh:
