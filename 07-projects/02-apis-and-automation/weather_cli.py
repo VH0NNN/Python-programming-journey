@@ -53,14 +53,15 @@ def fetch_weather(lat, lon):
         "timezone": "auto",
     }
 
+    print("Fetching weather data...")
     try:
         response = requests.get(url, params=params, timeout=10)
     except requests.RequestException as err:
-        print("Network error:", err)
+        print(f"[!] Network error: {err}")
         return None
 
     if response.status_code != 200:
-        print("Request failed with status code:", response.status_code)
+        print(f"[!] Request failed with status code: {response.status_code}")
         return None
 
     return response.json()
@@ -71,6 +72,7 @@ def fetch_location_name(lat, lon):
     params = {"lat": lat, "lon": lon, "format": "json"}
     headers = {"User-Agent": "PythonWeatherCLI/1.0"}
 
+    print("Looking up location name...")
     try:
         response = requests.get(url, params=params, headers=headers, timeout=10)
     except requests.RequestException:
@@ -99,19 +101,20 @@ def search_city(query):
     params = {"q": query, "format": "json", "limit": 1}
     headers = {"User-Agent": "PythonWeatherCLI/1.0"}
 
+    print(f"Searching for '{query}'...")
     try:
         response = requests.get(url, params=params, headers=headers, timeout=10)
     except requests.RequestException as err:
-        print("Network error:", err)
+        print(f"[!] Network error: {err}")
         return None
 
     if response.status_code != 200:
-        print("Search failed with status code:", response.status_code)
+        print(f"[!] Search failed with status code: {response.status_code}")
         return None
 
     results = response.json()
     if not results:
-        print(f"No location found for '{query}'.")
+        print(f"[!] No location found for '{query}'.")
         return None
 
     place = results[0]
@@ -131,11 +134,11 @@ def get_custom_coordinates():
         lat = float(input("Enter latitude (-90 to 90): ").strip())
         lon = float(input("Enter longitude (-180 to 180): ").strip())
     except ValueError:
-        print("Invalid input. Please enter numeric coordinates.")
+        print("[!] Invalid input. Please enter numeric coordinates.")
         return None
 
     if not (-90 <= lat <= 90) or not (-180 <= lon <= 180):
-        print("Coordinates out of range.")
+        print("[!] Coordinates out of range. Latitude: -90 to 90, Longitude: -180 to 180.")
         return None
 
     return lat, lon
@@ -232,7 +235,7 @@ while True:
     if choice == "5":
         query = input("Enter city name: ").strip()
         if not query:
-            print("City name cannot be empty.")
+            print("[!] City name cannot be empty.")
             continue
         result = search_city(query)
         if not result:
@@ -247,7 +250,7 @@ while True:
     elif choice in CITIES:
         name, lat, lon = CITIES[choice]
     else:
-        print("Invalid choice.")
+        print("[!] Invalid choice. Please enter 1-7 (or add 'r' to refresh).")
         continue
 
     cache_key = f"{lat:.4f},{lon:.4f}"
