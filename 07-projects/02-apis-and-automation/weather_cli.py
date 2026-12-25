@@ -117,7 +117,12 @@ def search_city(query):
     place = results[0]
     lat = float(place["lat"])
     lon = float(place["lon"])
-    name = place.get("display_name", query)
+    raw_name = place.get("display_name", query)
+    parts = [part.strip() for part in raw_name.split(",")]
+    if len(parts) >= 2:
+        name = f"{parts[0]}, {parts[-1]}"
+    else:
+        name = raw_name
     return name, lat, lon
 
 
@@ -145,13 +150,34 @@ def display_weather(name, data, source):
     code = current.get("weather_code")
     condition = WEATHER_CODES.get(code, f"Unknown (code {code})")
 
-    print(f"\n=== {name} Weather [{source}] ===")
-    print(f"Last Updated:  {last_updated} ({tz_name} / {tz_abbr})")
-    print(f"Condition:     {condition}")
-    print(f"Temperature:   {current['temperature_2m']}{units['temperature_2m']}")
-    print(f"Humidity:      {current['relative_humidity_2m']}{units['relative_humidity_2m']}")
-    print(f"Precipitation: {current['precipitation']} {units['precipitation']}")
-    print(f"Wind Speed:    {current['wind_speed_10m']} {units['wind_speed_10m']}")
+    rows = [
+        ("Updated", f"{last_updated} ({tz_name} / {tz_abbr})"),
+        ("Condition", condition),
+        ("Temperature", f"{current['temperature_2m']}{units['temperature_2m']}"),
+        ("Humidity", f"{current['relative_humidity_2m']}{units['relative_humidity_2m']}"),
+        ("Precipitation", f"{current['precipitation']} {units['precipitation']}"),
+        ("Wind Speed", f"{current['wind_speed_10m']} {units['wind_speed_10m']}"),
+    ]
+
+    title = f" {name} "
+    meta = f"Source: {source}"
+    content_width = max(
+        46,
+        len(title) + 2,
+        len(meta),
+        max(len(f"{label:<14}{value}") for label, value in rows),
+    )
+    border = "=" * (content_width + 4)
+    divider = "-" * (content_width + 4)
+
+    print(f"\n{border}")
+    print(f"| {title.center(content_width)} |")
+    print(f"| {meta.center(content_width)} |")
+    print(divider)
+    for label, value in rows:
+        line = f"{label:<14}{value}"
+        print(f"| {line:<{content_width}} |")
+    print(border)
 
 
 CITIES = {
