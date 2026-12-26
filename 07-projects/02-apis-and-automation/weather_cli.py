@@ -3,7 +3,7 @@ import time
 from datetime import datetime
 import requests
 
-CACHE_TTL = 300  # 5 minutes (in seconds)
+CACHE_TTL = 300
 
 WEATHER_CODES = {
     0: "Clear sky",
@@ -61,7 +61,7 @@ def save_history(location, temperature, condition):
     fetched_at = datetime.now().strftime("%b %d, %Y at %I:%M %p").replace(" 0", " ")
     cursor.execute(
         "INSERT INTO history (location, temperature, condition, fetched_at) VALUES (?, ?, ?, ?)",
-        (location, temperature, condition, fetched_at)
+        (location, temperature, condition, fetched_at),
     )
     conn.commit()
     conn.close()
@@ -242,6 +242,7 @@ CITIES = {
     "4": ("Baguio", 16.4023, 120.5960),
 }
 
+
 def display_menu(cache, now):
     width = 46
     border = "=" * width
@@ -258,72 +259,4 @@ def display_menu(cache, now):
             age = int(now - cache[cache_key][2])
             if age < CACHE_TTL:
                 badge = f" [cached {age}s]"
-        entry = f"  {key}. {name}{badge}"
-        print(f"| {entry:<{width - 4}} |")
-    print(divider)
-    print(f"| {'Other Options':<{width - 4}} |")
-    print(f"| {'  5. Search by city name':<{width - 4}} |")
-    print(f"| {'  6. Enter custom coordinates':<{width - 4}} |")
-    print(f"| {'  7. Exit':<{width - 4}} |")
-    print(border)
-    print("Tip: Append 'r' to force refresh (e.g., 1r)")
-
-
-cache = {}
-
-try:
-    while True:
-        display_menu(cache, time.time())
-
-        choice = input("Choose an option (1-7): ").strip().lower()
-
-        force_refresh = choice.endswith("r") and choice != "r"
-        if force_refresh:
-            choice = choice[:-1]
-
-        if choice == "7":
-            print("\nGoodbye!")
-            break
-
-        if choice == "5":
-            query = input("Enter city name: ").strip()
-            if not query:
-                print("[!] City name cannot be empty.")
-                continue
-            result = search_city(query)
-            if not result:
-                continue
-            name, lat, lon = result
-        elif choice == "6":
-            coords = get_custom_coordinates()
-            if not coords:
-                continue
-            lat, lon = coords
-            name = None
-        elif choice in CITIES:
-            name, lat, lon = CITIES[choice]
-        else:
-            print("[!] Invalid choice. Please enter 1-7 (or add 'r' to refresh).")
-            continue
-
-        cache_key = f"{lat:.4f},{lon:.4f}"
-        now = time.time()
-
-        if not force_refresh and cache_key in cache and (now - cache[cache_key][2]) < CACHE_TTL:
-            data, name, saved_at = cache[cache_key]
-            age = int(now - saved_at)
-            source = f"cache: {age}s old"
-        else:
-            data = fetch_weather(lat, lon)
-            if data:
-                if name is None:
-                    location = fetch_location_name(lat, lon)
-                    name = f"{location} ({lat:.4f}, {lon:.4f})"
-                cache[cache_key] = (data, name, now)
-            source = "live API (forced)" if force_refresh else "live API"
-
-        if data:
-            display_weather(name, data, source)
-            input("\nPress Enter to return to menu...")
-except (KeyboardInterrupt, EOFError):
-    print("\n\nGoodbye!")
+        entry
