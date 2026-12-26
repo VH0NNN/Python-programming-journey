@@ -1,3 +1,4 @@
+import sqlite3
 import time
 from datetime import datetime
 import requests
@@ -34,6 +35,57 @@ WEATHER_CODES = {
     96: "Thunderstorm with slight hail",
     99: "Thunderstorm with heavy hail",
 }
+
+DB_NAME = "weather.db"
+
+
+def init_db():
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            location TEXT NOT NULL,
+            temperature TEXT NOT NULL,
+            condition TEXT NOT NULL,
+            fetched_at TEXT NOT NULL
+        )
+    """)
+    conn.commit()
+    conn.close()
+
+
+def save_history(location, temperature, condition):
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    fetched_at = datetime.now().strftime("%b %d, %Y at %I:%M %p").replace(" 0", " ")
+    cursor.execute(
+        "INSERT INTO history (location, temperature, condition, fetched_at) VALUES (?, ?, ?, ?)",
+        (location, temperature, condition, fetched_at)
+    )
+    conn.commit()
+    conn.close()
+
+
+def view_history():
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT location, temperature, condition, fetched_at
+        FROM history
+        ORDER BY id DESC
+        LIMIT 10
+    """)
+    rows = cursor.fetchall()
+    conn.close()
+
+    if not rows:
+        print("\nNo weather history yet.")
+        return
+
+    print("\n=== Recent Weather History ===")
+    for i, (location, temp, condition, fetched_at) in enumerate(rows, start=1):
+        print(f"{i}. {location} — {temp}, {condition} ({fetched_at})")
 
 
 def format_time(iso_time):
