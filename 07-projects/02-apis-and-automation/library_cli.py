@@ -1,263 +1,365 @@
 import sqlite3
+import time
+from datetime import datetime
 import requests
 
-DB_NAME = "library.db"
+CACHE_TTL = 300
+
+WEATHER_CODES = {
+    0: "Clear sky",
+    1: "Mainly clear",
+    2: "Partly cloudy",
+    3: "Overcast",
+    45: "Fog",
+    48: "Depositing rime fog",
+    51: "Light drizzle",
+    53: "Moderate drizzle",
+    55: "Dense drizzle",
+    56: "Light freezing drizzle",
+    57: "Dense freezing drizzle",
+    61: "Light rain",
+    63: "Moderate rain",
+    65: "Heavy rain",
+    66: "Light freezing rain",
+    67: "Heavy freezing rain",
+    71: "Light snow",
+    73: "Moderate snow",
+    75: "Heavy snow",
+    77: "Snow grains",
+    80: "Light rain showers",
+    81: "Moderate rain showers",
+    82: "Violent rain showers",
+    85: "Light snow showers",
+    86: "Heavy snow showers",
+    95: "Thunderstorm",
+    96: "Thunderstorm with slight hail",
+    99: "Thunderstorm with heavy hail",
+}
+
+DB_NAME = "weather.db"
 
 
 def init_db():
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
     cursor.execute("""
-        CREATE TABLE IF NOT EXISTS books (
+        CREATE TABLE IF NOT EXISTS history (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title TEXT NOT NULL,
-            author TEXT NOT NULL,
-            year TEXT NOT NULL,
-            status TEXT NOT NULL,
-            borrower TEXT
+            location TEXT NOT NULL,
+            temperature TEXT NOT NULL,
+            condition TEXT NOT NULL,
+            fetched_at TEXT NOT NULL
         )
     """)
-
-    cursor.execute("SELECT COUNT(*) FROM books")
-    if cursor.fetchone()[0] == 0:
-        cursor.executemany(
-            "INSERT INTO books (title, author, year, status, borrower) VALUES (?, ?, ?, ?, ?)",
-            [
-                ("Clean Code", "Robert C. Martin", "2008", "available", None),
-                ("Python Crash Course", "Eric Matthes", "2015", "available", None),
-            ],
-        )
-
     conn.commit()
     conn.close()
 
 
-def get_all_books():
+def save_history(location, temperature, condition):
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
-    cursor.execute("SELECT id, title, author, year, status, borrower FROM books ORDER BY id")
-    rows = cursor.fetchall()
-    conn.close()
-    return rows
-
-
-def fetch_book_info(title):
-    url = "https://openlibrary.org/search.json"
-    params = {
-        "q": title,
-        "limit": 3,
-        "fields": "title,author_name,first_publish_year",
-    }
-
-    try:
-        response = requests.get(url, params=params, timeout=15)
-    except requests.RequestException as err:
-        print("Network error:", err)
-        return None
-
-    if response.status_code != 200:
-        print("Request failed with status code:", response.status_code)
-        return None
-
-    docs = response.json().get("docs", [])
-    if not docs:
-        print("No matching books found.")
-        return None
-
-    for i, book in enumerate(docs, start=1):
-        title_text = book.get("title", "Unknown")
-        authors = book.get("author_name", ["Unknown"])
-        year = book.get("first_publish_year", "Unknown")
-        print(f"{i}. {title_text} — {authors[0]} ({year})")
-
-    try:
-        choice = int(input("Pick a book number (or 0 to cancel): "))
-    except ValueError:
-        print("Invalid input.")
-        return None
-
-    if 1 <= choice <= len(docs):
-        selected = docs[choice - 1]
-        return {
-            "title": selected.get("title", title),
-            "author": selected.get("author_name", ["Unknown"])[0],
-            "year": str(selected.get("first_publish_year", "Unknown")),
-        }
-
-    return None
-
-
-def view_books():
-    books = get_all_books()
-    if not books:
-        print("No books in the library.")
-        return
-    for index, (_, title, author, year, status, borrower) in enumerate(books, start=1):
-        if status == "borrowed":
-            print(f"{index}. {title} by {author} ({year}) - borrowed by {borrower}")
-        else:
-            print(f"{index}. {title} by {author} ({year}) - {status}")
-
-
-def pick_book(prompt):
-    books = get_all_books()
-    if not books:
-        print("No books in the library.")
-        return None
-    for index, (_, title, author, year, status, borrower) in enumerate(books, start=1):
-        if status == "borrowed":
-            print(f"{index}. {title} by {author} ({year}) - borrowed by {borrower}")
-        else:
-            print(f"{index}. {title} by {author} ({year}) - {status}")
-    try:
-        choice = int(input(prompt))
-        if 1 <= choice <= len(books):
-            return books[choice - 1]
-        print("Invalid book number.")
-    except ValueError:
-        print("Please enter a valid number.")
-    return None
-
-
-def add_book():
-    title = input("Enter book title: ").strip()
-    if not title:
-        print("Title cannot be empty.")
-        return
-
-    info = fetch_book_info(title)
-    if not info:
-        print("No book added.")
-        return
-
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
-    cursor.execute("SELECT id FROM books WHERE LOWER(title) = LOWER(?)", (info["title"],))
-    if cursor.fetchone():
-        conn.close()
-        print("That book already exists.")
-        return
-
+    fetched_at = datetime.now().strftime("%b %d, %Y at %I:%M %p").replace(" 0", " ")
     cursor.execute(
-        "INSERT INTO books (title, author, year, status, borrower) VALUES (?, ?, ?, ?, ?)",
-        (info["title"], info["author"], info["year"], "available", None),
+        "INSERT INTO history (location, temperature, condition, fetched_at) VALUES (?, ?, ?, ?)",
+        (location, temperature, condition, fetched_at),
     )
     conn.commit()
     conn.close()
-    print(f"Added: {info['title']} by {info['author']} ({info['year']})")
 
 
-def remove_book():
-    book = pick_book("Enter book number to remove: ")
-    if book:
-        book_id, title = book[0], book[1]
-        conn = sqlite3.connect(DB_NAME)
-        cursor = conn.cursor()
-        cursor.execute("DELETE FROM books WHERE id = ?", (book_id,))
-        conn.commit()
-        conn.close()
-        print("Removed:", title)
-
-
-def search_books():
-    keyword = input("Enter title, author, or keyword to search: ").strip()
-    if not keyword:
-        print("Search term cannot be empty.")
-        return
-
-    pattern = f"%{keyword}%"
+def view_history():
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
-    cursor.execute(
-        """
-        SELECT title, author, year, status, borrower
-        FROM books
-        WHERE LOWER(title) LIKE LOWER(?) OR LOWER(author) LIKE LOWER(?)
-        ORDER BY id
-        """,
-        (pattern, pattern),
-    )
+    cursor.execute("""
+        SELECT location, temperature, condition, fetched_at
+        FROM history
+        ORDER BY id DESC
+        LIMIT 10
+    """)
     rows = cursor.fetchall()
     conn.close()
 
     if not rows:
-        print("No matching books found.")
+        print("\nNo weather history yet.")
         return
 
-    for index, (title, author, year, status, borrower) in enumerate(rows, start=1):
-        if status == "borrowed":
-            print(f"Found: {index}. {title} by {author} ({year}) - borrowed by {borrower}")
-        else:
-            print(f"Found: {index}. {title} by {author} ({year}) - {status}")
+    print("\n=== Recent Weather History ===")
+    for i, (location, temp, condition, fetched_at) in enumerate(rows, start=1):
+        print(f"{i}. {location} — {temp}, {condition} ({fetched_at})")
 
 
-def borrow_book():
-    book = pick_book("Enter book number to borrow: ")
-    if book:
-        book_id, title, _, _, status, borrower = book
-        if status == "available":
-            new_borrower = input("Enter borrower's name: ").strip()
-            if not new_borrower:
-                print("Borrower name cannot be empty.")
-                return
-            conn = sqlite3.connect(DB_NAME)
-            cursor = conn.cursor()
-            cursor.execute(
-                "UPDATE books SET status = ?, borrower = ? WHERE id = ?",
-                ("borrowed", new_borrower, book_id),
-            )
-            conn.commit()
-            conn.close()
-            print(f"Borrowed: {title} by {new_borrower}")
-        else:
-            print(f"That book is already borrowed by {borrower}.")
+def clear_history():
+    confirm = input("\nAre you sure you want to clear all weather history? (y/n): ").strip().lower()
+    if confirm != "y":
+        print("Cancelled. History was not cleared.")
+        return
+
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM history")
+    deleted = cursor.rowcount
+    conn.commit()
+    conn.close()
+
+    print(f"Cleared {deleted} history record(s).")
 
 
-def return_book():
-    book = pick_book("Enter book number to return: ")
-    if book:
-        book_id, title, _, _, status, _ = book
-        if status == "borrowed":
-            conn = sqlite3.connect(DB_NAME)
-            cursor = conn.cursor()
-            cursor.execute(
-                "UPDATE books SET status = ?, borrower = NULL WHERE id = ?",
-                ("available", book_id),
-            )
-            conn.commit()
-            conn.close()
-            print("Returned:", title)
-        else:
-            print("That book is already available.")
+def format_time(iso_time):
+    try:
+        dt = datetime.fromisoformat(iso_time)
+        return dt.strftime("%b %d, %Y at %I:%M %p").replace(" 0", " ")
+    except ValueError:
+        return iso_time.replace("T", " ")
 
 
+def fetch_weather(lat, lon):
+    url = "https://api.open-meteo.com/v1/forecast"
+    params = {
+        "latitude": lat,
+        "longitude": lon,
+        "current": "temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m",
+        "timezone": "auto",
+    }
+
+    print("Fetching weather data...")
+    try:
+        response = requests.get(url, params=params, timeout=10)
+    except requests.RequestException as err:
+        print(f"[!] Network error: {err}")
+        return None
+
+    if response.status_code != 200:
+        print(f"[!] Request failed with status code: {response.status_code}")
+        return None
+
+    return response.json()
+
+
+def fetch_location_name(lat, lon):
+    url = "https://nominatim.openstreetmap.org/reverse"
+    params = {"lat": lat, "lon": lon, "format": "json"}
+    headers = {"User-Agent": "PythonWeatherCLI/1.0"}
+
+    print("Looking up location name...")
+    try:
+        response = requests.get(url, params=params, headers=headers, timeout=10)
+    except requests.RequestException:
+        return "Unknown Location"
+
+    if response.status_code != 200:
+        return "Unknown Location"
+
+    address = response.json().get("address", {})
+    city = (
+        address.get("city")
+        or address.get("town")
+        or address.get("municipality")
+        or address.get("village")
+        or address.get("county")
+    )
+    country = address.get("country", "")
+
+    if city and country:
+        return f"{city}, {country}"
+    return country or "Unknown Location"
+
+
+def search_city(query):
+    url = "https://nominatim.openstreetmap.org/search"
+    params = {"q": query, "format": "json", "limit": 1}
+    headers = {"User-Agent": "PythonWeatherCLI/1.0"}
+
+    print(f"Searching for '{query}'...")
+    try:
+        response = requests.get(url, params=params, headers=headers, timeout=10)
+    except requests.RequestException as err:
+        print(f"[!] Network error: {err}")
+        return None
+
+    if response.status_code != 200:
+        print(f"[!] Search failed with status code: {response.status_code}")
+        return None
+
+    results = response.json()
+    if not results:
+        print(f"[!] No location found for '{query}'.")
+        return None
+
+    place = results[0]
+    lat = float(place["lat"])
+    lon = float(place["lon"])
+    raw_name = place.get("display_name", query)
+    parts = [part.strip() for part in raw_name.split(",")]
+    if len(parts) >= 2:
+        name = f"{parts[0]}, {parts[-1]}"
+    else:
+        name = raw_name
+    return name, lat, lon
+
+
+def get_custom_coordinates():
+    try:
+        lat = float(input("Enter latitude (-90 to 90): ").strip())
+        lon = float(input("Enter longitude (-180 to 180): ").strip())
+    except ValueError:
+        print("[!] Invalid input. Please enter numeric coordinates.")
+        return None
+
+    if not (-90 <= lat <= 90) or not (-180 <= lon <= 180):
+        print("[!] Coordinates out of range. Latitude: -90 to 90, Longitude: -180 to 180.")
+        return None
+
+    return lat, lon
+
+
+def display_weather(name, data, source):
+    current = data["current"]
+    units = data["current_units"]
+    tz_name = data.get("timezone", "Unknown")
+    tz_abbr = data.get("timezone_abbreviation", "")
+    last_updated = format_time(current.get("time", "Unknown"))
+    code = current.get("weather_code")
+    condition = WEATHER_CODES.get(code, f"Unknown (code {code})")
+
+    rows = [
+        ("Updated", f"{last_updated} ({tz_name} / {tz_abbr})"),
+        ("Condition", condition),
+        ("Temperature", f"{current['temperature_2m']}{units['temperature_2m']}"),
+        ("Humidity", f"{current['relative_humidity_2m']}{units['relative_humidity_2m']}"),
+        ("Precipitation", f"{current['precipitation']} {units['precipitation']}"),
+        ("Wind Speed", f"{current['wind_speed_10m']} {units['wind_speed_10m']}"),
+    ]
+
+    title = f" {name} "
+    meta = f"Source: {source}"
+    content_width = max(
+        46,
+        len(title) + 2,
+        len(meta),
+        max(len(f"{label:<14}{value}") for label, value in rows),
+    )
+    border = "=" * (content_width + 4)
+    divider = "-" * (content_width + 4)
+
+    print(f"\n{border}")
+    print(f"| {title.center(content_width)} |")
+    print(f"| {meta.center(content_width)} |")
+    print(divider)
+    for label, value in rows:
+        line = f"{label:<14}{value}"
+        print(f"| {line:<{content_width}} |")
+    print(border)
+
+
+CITIES = {
+    "1": ("Lapu-Lapu / Cebu", 10.31272592366545, 123.9599123185659),
+    "2": ("Manila", 14.5995, 120.9842),
+    "3": ("Davao City", 7.1907, 125.4553),
+    "4": ("Baguio", 16.4023, 120.5960),
+}
+
+
+def display_menu(cache, now):
+    width = 46
+    border = "=" * width
+    divider = "-" * width
+
+    print(f"\n{border}")
+    print(f"| {'Philippine Weather CLI'.center(width - 4)} |")
+    print(divider)
+    print(f"| {'Preset Cities':<{width - 4}} |")
+    for key, (name, lat, lon) in CITIES.items():
+        cache_key = f"{lat:.4f},{lon:.4f}"
+        badge = ""
+        if cache_key in cache:
+            age = int(now - cache[cache_key][2])
+            if age < CACHE_TTL:
+                badge = f" [cached {age}s]"
+        entry = f"  {key}. {name}{badge}"
+        print(f"| {entry:<{width - 4}} |")
+    print(divider)
+    print(f"| {'Other Options':<{width - 4}} |")
+    print(f"| {'  5. Search by city name':<{width - 4}} |")
+    print(f"| {'  6. Enter custom coordinates':<{width - 4}} |")
+    print(f"| {'  7. View recent history':<{width - 4}} |")
+    print(f"| {'  8. Clear history':<{width - 4}} |")
+    print(f"| {'  9. Exit':<{width - 4}} |")
+    print(border)
+    print("Tip: Append 'r' to force refresh (e.g., 1r)")
+
+
+cache = {}
 init_db()
 
-while True:
-    print("\n1. View Books")
-    print("2. Add a Book")
-    print("3. Remove a Book")
-    print("4. Search a Book")
-    print("5. Borrow a Book")
-    print("6. Return a Book")
-    print("7. Exit")
+try:
+    while True:
+        display_menu(cache, time.time())
 
-    choice = input("Choose an option: ")
+        choice = input("Choose an option (1-9): ").strip().lower()
 
-    if choice == "1":
-        view_books()
-    elif choice == "2":
-        add_book()
-    elif choice == "3":
-        remove_book()
-    elif choice == "4":
-        search_books()
-    elif choice == "5":
-        borrow_book()
-    elif choice == "6":
-        return_book()
-    elif choice == "7":
-        print("Goodbye!")
-        break
-    else:
-        print("Invalid Option.")
+        force_refresh = choice.endswith("r") and choice != "r"
+        if force_refresh:
+            choice = choice[:-1]
+
+        if choice == "9":
+            print("\nGoodbye!")
+            break
+
+        if choice == "8":
+            clear_history()
+            input("\nPress Enter to return to menu...")
+            continue
+
+        if choice == "7":
+            view_history()
+            input("\nPress Enter to return to menu...")
+            continue
+
+        if choice == "5":
+            query = input("Enter city name: ").strip()
+            if not query:
+                print("[!] City name cannot be empty.")
+                continue
+            result = search_city(query)
+            if not result:
+                continue
+            name, lat, lon = result
+        elif choice == "6":
+            coords = get_custom_coordinates()
+            if not coords:
+                continue
+            lat, lon = coords
+            name = None
+        elif choice in CITIES:
+            name, lat, lon = CITIES[choice]
+        else:
+            print("[!] Invalid choice. Please enter 1-9 (or add 'r' to refresh).")
+            continue
+
+        cache_key = f"{lat:.4f},{lon:.4f}"
+        now = time.time()
+
+        if not force_refresh and cache_key in cache and (now - cache[cache_key][2]) < CACHE_TTL:
+            data, name, saved_at = cache[cache_key]
+            age = int(now - saved_at)
+            source = f"cache: {age}s old"
+        else:
+            data = fetch_weather(lat, lon)
+            if data:
+                if name is None:
+                    location = fetch_location_name(lat, lon)
+                    name = f"{location} ({lat:.4f}, {lon:.4f})"
+                cache[cache_key] = (data, name, now)
+                current = data["current"]
+                units = data["current_units"]
+                temp = f"{current['temperature_2m']}{units['temperature_2m']}"
+                code = current.get("weather_code")
+                condition = WEATHER_CODES.get(code, f"Unknown (code {code})")
+                save_history(name, temp, condition)
+            source = "live API (forced)" if force_refresh else "live API"
+
+        if data:
+            display_weather(name, data, source)
+            input("\nPress Enter to return to menu...")
+except (KeyboardInterrupt, EOFError):
+    print("\n\nGoodbye!")
