@@ -1,6 +1,44 @@
-import json 
+import sqlite3
 import requests
 
+DB_NAME = "library.db"
+
+
+def init_db():
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS books (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            author TEXT NOT NULL,
+            year TEXT NOT NULL,
+            status TEXT NOT NULL,
+            borrower TEXT
+        )
+    """)
+
+    cursor.execute("SELECT COUNT(*) FROM books")
+    if cursor.fetchone()[0] == 0:
+        cursor.executemany(
+            "INSERT INTO books (title, author, year, status, borrower) VALUES (?, ?, ?, ?, ?)",
+            [
+                ("Clean Code", "Robert C. Martin", "2008", "available", None),
+                ("Python Crash Course", "Eric Matthes", "2015", "available", None),
+            ],
+        )
+
+    conn.commit()
+    conn.close()
+
+
+def get_all_books():
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, title, author, year, status, borrower FROM books ORDER BY id")
+    rows = cursor.fetchall()
+    conn.close()
+    return rows
 
 
 def fetch_book_info(title):
@@ -43,47 +81,34 @@ def fetch_book_info(title):
         return {
             "title": selected.get("title", title),
             "author": selected.get("author_name", ["Unknown"])[0],
-            "year": selected.get("first_publish_year", "Unknown"),
+            "year": str(selected.get("first_publish_year", "Unknown")),
         }
 
     return None
 
-def load_books():
-    try:
-        with open("books.json", "r") as file:
-            return json.load(file)
-    except FileNotFoundError:
-        return [
-            {"title": "Clean Code", "status": "available", "borrower": None},
-            {"title": "Python Crash Course", "status": "available", "borrower": None}
-        ]
-
-
-books = load_books()
-
-
-def save_books():
-    with open("books.json", "w") as file:
-        json.dump(books, file, indent=2)
-
 
 def view_books():
+    books = get_all_books()
     if not books:
         print("No books in the library.")
         return
-    for index, book in enumerate(books, start=1):
-        author = book.get("author", "Unknown")
-        year = book.get("year", "Unknown")
-        if book["status"] == "borrowed":
-            print(f"{index}. {book['title']} by {author} ({year}) - borrowed by {book['borrower']}")
+    for index, (_, title, author, year, status, borrower) in enumerate(books, start=1):
+        if status == "borrowed":
+            print(f"{index}. {title} by {author} ({year}) - borrowed by {borrower}")
         else:
-            print(f"{index}. {book['title']} by {author} ({year}) - {book['status']}")
+            print(f"{index}. {title} by {author} ({year}) - {status}")
 
 
 def pick_book(prompt):
-    view_books()
+    books = get_all_books()
     if not books:
+        print("No books in the library.")
         return None
+    for index, (_, title, author, year, status, borrower) in enumerate(books, start=1):
+        if status == "borrowed":
+            print(f"{index}. {title} by {author} ({year}) - borrowed by {borrower}")
+        else:
+            print(f"{index}. {title} by {author} ({year}) - {status}")
     try:
         choice = int(input(prompt))
         if 1 <= choice <= len(books):
@@ -105,76 +130,108 @@ def add_book():
         print("No book added.")
         return
 
-    for book in books:
-        if book["title"].lower() == info["title"].lower():
-            print("That book already exists.")
-            return
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM books WHERE LOWER(title) = LOWER(?)", (info["title"],))
+    if cursor.fetchone():
+        conn.close()
+        print("That book already exists.")
+        return
 
-    books.append({
-        "title": info["title"],
-        "author": info["author"],
-        "year": info["year"],
-        "status": "available",
-        "borrower": None,
-    })
-    save_books()
+    cursor.execute(
+        "INSERT INTO books (title, author, year, status, borrower) VALUES (?, ?, ?, ?, ?)",
+        (info["title"], info["author"], info["year"], "available", None),
+    )
+    conn.commit()
+    conn.close()
     print(f"Added: {info['title']} by {info['author']} ({info['year']})")
 
 
 def remove_book():
     book = pick_book("Enter book number to remove: ")
     if book:
-        books.remove(book)
-        save_books()
-        print("Removed:", book["title"])
+        book_id, title = book[0], book[1]
+        conn = sqlite3.connect(DB_NAME)
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM books WHERE id = ?", (book_id,))
+        conn.commit()
+        conn.close()
+        print("Removed:", title)
 
 
 def search_books():
-    keyword = input("Enter title, author, or keyword to search: ").strip().lower()
+    keyword = input("Enter title, author, or keyword to search: ").strip()
     if not keyword:
         print("Search term cannot be empty.")
         return
-    found = False
-    for index, book in enumerate(books, start=1):
-        author = book.get("author", "Unknown")
-        year = book.get("year", "Unknown")
-        if keyword in book["title"].lower() or keyword in author.lower():
-            if book["status"] == "borrowed":
-                print(f"Found: {index}. {book['title']} by {author} ({year}) - borrowed by {book['borrower']}")
-            else:
-                print(f"Found: {index}. {book['title']} by {author} ({year}) - {book['status']}")
-            found = True
-    if not found:
+
+    pattern = f"%{keyword}%"
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute(
+        """
+        SELECT title, author, year, status, borrower
+        FROM books
+        WHERE LOWER(title) LIKE LOWER(?) OR LOWER(author) LIKE LOWER(?)
+        ORDER BY id
+        """,
+        (pattern, pattern),
+    )
+    rows = cursor.fetchall()
+    conn.close()
+
+    if not rows:
         print("No matching books found.")
+        return
+
+    for index, (title, author, year, status, borrower) in enumerate(rows, start=1):
+        if status == "borrowed":
+            print(f"Found: {index}. {title} by {author} ({year}) - borrowed by {borrower}")
+        else:
+            print(f"Found: {index}. {title} by {author} ({year}) - {status}")
 
 
 def borrow_book():
     book = pick_book("Enter book number to borrow: ")
     if book:
-        if book["status"] == "available":
-            borrower = input("Enter borrower's name: ").strip()
-            if not borrower:
+        book_id, title, _, _, status, borrower = book
+        if status == "available":
+            new_borrower = input("Enter borrower's name: ").strip()
+            if not new_borrower:
                 print("Borrower name cannot be empty.")
                 return
-            book["status"] = "borrowed"
-            book["borrower"] = borrower
-            save_books()
-            print(f"Borrowed: {book['title']} by {borrower}")
+            conn = sqlite3.connect(DB_NAME)
+            cursor = conn.cursor()
+            cursor.execute(
+                "UPDATE books SET status = ?, borrower = ? WHERE id = ?",
+                ("borrowed", new_borrower, book_id),
+            )
+            conn.commit()
+            conn.close()
+            print(f"Borrowed: {title} by {new_borrower}")
         else:
-            print(f"That book is already borrowed by {book['borrower']}.")
+            print(f"That book is already borrowed by {borrower}.")
 
 
 def return_book():
     book = pick_book("Enter book number to return: ")
     if book:
-        if book["status"] == "borrowed":
-            book["status"] = "available"
-            book["borrower"] = None
-            save_books()
-            print("Returned:", book["title"])
+        book_id, title, _, _, status, _ = book
+        if status == "borrowed":
+            conn = sqlite3.connect(DB_NAME)
+            cursor = conn.cursor()
+            cursor.execute(
+                "UPDATE books SET status = ?, borrower = NULL WHERE id = ?",
+                ("available", book_id),
+            )
+            conn.commit()
+            conn.close()
+            print("Returned:", title)
         else:
             print("That book is already available.")
 
+
+init_db()
 
 while True:
     print("\n1. View Books")
