@@ -88,6 +88,22 @@ def view_history():
         print(f"{i}. {location} — {temp}, {condition} ({fetched_at})")
 
 
+def clear_history():
+    confirm = input("\nAre you sure you want to clear all weather history? (y/n): ").strip().lower()
+    if confirm != "y":
+        print("Cancelled. History was not cleared.")
+        return
+
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM history")
+    deleted = cursor.rowcount
+    conn.commit()
+    conn.close()
+
+    print(f"Cleared {deleted} history record(s).")
+
+
 def format_time(iso_time):
     try:
         dt = datetime.fromisoformat(iso_time)
@@ -266,7 +282,8 @@ def display_menu(cache, now):
     print(f"| {'  5. Search by city name':<{width - 4}} |")
     print(f"| {'  6. Enter custom coordinates':<{width - 4}} |")
     print(f"| {'  7. View recent history':<{width - 4}} |")
-    print(f"| {'  8. Exit':<{width - 4}} |")
+    print(f"| {'  8. Clear history':<{width - 4}} |")
+    print(f"| {'  9. Exit':<{width - 4}} |")
     print(border)
     print("Tip: Append 'r' to force refresh (e.g., 1r)")
 
@@ -278,15 +295,20 @@ try:
     while True:
         display_menu(cache, time.time())
 
-        choice = input("Choose an option (1-8): ").strip().lower()
+        choice = input("Choose an option (1-9): ").strip().lower()
 
         force_refresh = choice.endswith("r") and choice != "r"
         if force_refresh:
             choice = choice[:-1]
 
-        if choice == "8":
+        if choice == "9":
             print("\nGoodbye!")
             break
+
+        if choice == "8":
+            clear_history()
+            input("\nPress Enter to return to menu...")
+            continue
 
         if choice == "7":
             view_history()
@@ -311,7 +333,7 @@ try:
         elif choice in CITIES:
             name, lat, lon = CITIES[choice]
         else:
-            print("[!] Invalid choice. Please enter 1-8 (or add 'r' to refresh).")
+            print("[!] Invalid choice. Please enter 1-9 (or add 'r' to refresh).")
             continue
 
         cache_key = f"{lat:.4f},{lon:.4f}"
