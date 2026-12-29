@@ -37,6 +37,17 @@ def get_all_books():
         return cursor.fetchall()
 
 
+def get_library_stats():
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT COUNT(*) FROM books")
+        total = cursor.fetchone()[0]
+        cursor.execute("SELECT COUNT(*) FROM books WHERE status = 'available'")
+        available = cursor.fetchone()[0]
+    borrowed = total - available
+    return total, available, borrowed
+
+
 def fetch_book_info(title):
     url = "https://openlibrary.org/search.json"
     params = {
@@ -45,19 +56,20 @@ def fetch_book_info(title):
         "fields": "title,author_name,first_publish_year",
     }
 
+    print(f"Searching Open Library for '{title}'...")
     try:
         response = requests.get(url, params=params, timeout=15)
     except requests.RequestException as err:
-        print("Network error:", err)
+        print(f"[!] Network error: {err}")
         return None
 
     if response.status_code != 200:
-        print("Request failed with status code:", response.status_code)
+        print(f"[!] Request failed with status code: {response.status_code}")
         return None
 
     docs = response.json().get("docs", [])
     if not docs:
-        print("No matching books found.")
+        print("[!] No matching books found.")
         return None
 
     for i, book in enumerate(docs, start=1):
@@ -215,33 +227,54 @@ def return_book():
             print("That book is already available.")
 
 
+def display_menu():
+    total, available, borrowed = get_library_stats()
+    stats = f"Total: {total} | Available: {available} | Borrowed: {borrowed}"
+    width = max(46, len(stats) + 4)
+    border = "=" * width
+    divider = "-" * width
+
+    print(f"\n{border}")
+    print(f"| {'Library CLI (SQLite)'.center(width - 4)} |")
+    print(f"| {stats.center(width - 4)} |")
+    print(divider)
+    print(f"| {'  1. View Books':<{width - 4}} |")
+    print(f"| {'  2. Add a Book':<{width - 4}} |")
+    print(f"| {'  3. Remove a Book':<{width - 4}} |")
+    print(f"| {'  4. Search a Book':<{width - 4}} |")
+    print(f"| {'  5. Borrow a Book':<{width - 4}} |")
+    print(f"| {'  6. Return a Book':<{width - 4}} |")
+    print(f"| {'  7. Exit':<{width - 4}} |")
+    print(border)
+
+
 init_db()
 
-while True:
-    print("\n1. View Books")
-    print("2. Add a Book")
-    print("3. Remove a Book")
-    print("4. Search a Book")
-    print("5. Borrow a Book")
-    print("6. Return a Book")
-    print("7. Exit")
+try:
+    while True:
+        display_menu()
 
-    choice = input("Choose an option: ")
+        choice = input("Choose an option (1-7): ").strip()
 
-    if choice == "1":
-        view_books()
-    elif choice == "2":
-        add_book()
-    elif choice == "3":
-        remove_book()
-    elif choice == "4":
-        search_books()
-    elif choice == "5":
-        borrow_book()
-    elif choice == "6":
-        return_book()
-    elif choice == "7":
-        print("Goodbye!")
-        break
-    else:
-        print("Invalid Option.")
+        if choice == "1":
+            view_books()
+        elif choice == "2":
+            add_book()
+        elif choice == "3":
+            remove_book()
+        elif choice == "4":
+            search_books()
+        elif choice == "5":
+            borrow_book()
+        elif choice == "6":
+            return_book()
+        elif choice == "7":
+            print("\nGoodbye!")
+            break
+        else:
+            print("[!] Invalid option. Please enter 1-7.")
+            continue
+
+        input("\nPress Enter to return to menu...")
+except (KeyboardInterrupt, EOFError):
+    print("\n\nGoodbye!")
