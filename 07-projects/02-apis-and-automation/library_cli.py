@@ -102,29 +102,41 @@ def format_book_line(index, book):
     return f"{index}. {title} by {author} ({year}) - {status}"
 
 
+def display_book_list(title_text, books):
+    lines = [format_book_line(index, book) for index, book in enumerate(books, start=1)]
+    content_width = max(46, len(title_text) + 2, max(len(line) for line in lines))
+    border = "=" * (content_width + 4)
+    divider = "-" * (content_width + 4)
+
+    print(f"\n{border}")
+    print(f"| {title_text.center(content_width)} |")
+    print(divider)
+    for line in lines:
+        print(f"| {line:<{content_width}} |")
+    print(border)
+
+
 def view_books():
     books = get_all_books()
     if not books:
-        print("No books in the library.")
+        print("\nNo books in the library.")
         return
-    for index, book in enumerate(books, start=1):
-        print(format_book_line(index, book))
+    display_book_list("Library Catalog", books)
 
 
 def pick_book(prompt):
     books = get_all_books()
     if not books:
-        print("No books in the library.")
+        print("\nNo books in the library.")
         return None
-    for index, book in enumerate(books, start=1):
-        print(format_book_line(index, book))
+    display_book_list("Select a Book", books)
     try:
-        choice = int(input(prompt))
+        choice = int(input(prompt).strip())
         if 1 <= choice <= len(books):
             return books[choice - 1]
-        print("Invalid book number.")
+        print("[!] Invalid book number.")
     except ValueError:
-        print("Please enter a valid number.")
+        print("[!] Please enter a valid number.")
     return None
 
 
@@ -157,16 +169,20 @@ def remove_book():
     book = pick_book("Enter book number to remove: ")
     if book:
         book_id, title = book[0], book[1]
+        confirm = input(f"Are you sure you want to remove '{title}'? (y/n): ").strip().lower()
+        if confirm != "y":
+            print("Cancelled. Book was not removed.")
+            return
         with sqlite3.connect(DB_NAME) as conn:
             cursor = conn.cursor()
             cursor.execute("DELETE FROM books WHERE id = ?", (book_id,))
-        print("Removed:", title)
+        print(f"Removed: {title}")
 
 
 def search_books():
     keyword = input("Enter title, author, or keyword to search: ").strip()
     if not keyword:
-        print("Search term cannot be empty.")
+        print("[!] Search term cannot be empty.")
         return
 
     pattern = f"%{keyword}%"
@@ -184,11 +200,10 @@ def search_books():
         rows = cursor.fetchall()
 
     if not rows:
-        print("No matching books found.")
+        print(f"[!] No matching books found for '{keyword}'.")
         return
 
-    for index, book in enumerate(rows, start=1):
-        print(f"Found: {format_book_line(index, book)}")
+    display_book_list(f"Search Results: {keyword}", rows)
 
 
 def borrow_book():
