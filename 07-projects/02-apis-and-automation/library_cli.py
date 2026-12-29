@@ -1,44 +1,40 @@
+from pathlib import Path
 import sqlite3
 import requests
 
-DB_NAME = "library.db"
+DB_NAME = Path(__file__).resolve().parent / "library.db"
 
 
 def init_db():
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS books (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title TEXT NOT NULL,
-            author TEXT NOT NULL,
-            year TEXT NOT NULL,
-            status TEXT NOT NULL,
-            borrower TEXT
-        )
-    """)
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS books (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                author TEXT NOT NULL,
+                year TEXT NOT NULL,
+                status TEXT NOT NULL,
+                borrower TEXT
+            )
+        """)
 
-    cursor.execute("SELECT COUNT(*) FROM books")
-    if cursor.fetchone()[0] == 0:
-        cursor.executemany(
-            "INSERT INTO books (title, author, year, status, borrower) VALUES (?, ?, ?, ?, ?)",
-            [
-                ("Clean Code", "Robert C. Martin", "2008", "available", None),
-                ("Python Crash Course", "Eric Matthes", "2015", "available", None),
-            ],
-        )
-
-    conn.commit()
-    conn.close()
+        cursor.execute("SELECT COUNT(*) FROM books")
+        if cursor.fetchone()[0] == 0:
+            cursor.executemany(
+                "INSERT INTO books (title, author, year, status, borrower) VALUES (?, ?, ?, ?, ?)",
+                [
+                    ("Clean Code", "Robert C. Martin", "2008", "available", None),
+                    ("Python Crash Course", "Eric Matthes", "2015", "available", None),
+                ],
+            )
 
 
 def get_all_books():
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
-    cursor.execute("SELECT id, title, author, year, status, borrower FROM books ORDER BY id")
-    rows = cursor.fetchall()
-    conn.close()
-    return rows
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id, title, author, year, status, borrower FROM books ORDER BY id")
+        return cursor.fetchall()
 
 
 def fetch_book_info(title):
@@ -87,16 +83,20 @@ def fetch_book_info(title):
     return None
 
 
+def format_book_line(index, book):
+    _, title, author, year, status, borrower = book
+    if status == "borrowed":
+        return f"{index}. {title} by {author} ({year}) - borrowed by {borrower}"
+    return f"{index}. {title} by {author} ({year}) - {status}"
+
+
 def view_books():
     books = get_all_books()
     if not books:
         print("No books in the library.")
         return
-    for index, (_, title, author, year, status, borrower) in enumerate(books, start=1):
-        if status == "borrowed":
-            print(f"{index}. {title} by {author} ({year}) - borrowed by {borrower}")
-        else:
-            print(f"{index}. {title} by {author} ({year}) - {status}")
+    for index, book in enumerate(books, start=1):
+        print(format_book_line(index, book))
 
 
 def pick_book(prompt):
@@ -104,11 +104,8 @@ def pick_book(prompt):
     if not books:
         print("No books in the library.")
         return None
-    for index, (_, title, author, year, status, borrower) in enumerate(books, start=1):
-        if status == "borrowed":
-            print(f"{index}. {title} by {author} ({year}) - borrowed by {borrower}")
-        else:
-            print(f"{index}. {title} by {author} ({year}) - {status}")
+    for index, book in enumerate(books, start=1):
+        print(format_book_line(index, book))
     try:
         choice = int(input(prompt))
         if 1 <= choice <= len(books):
@@ -130,20 +127,17 @@ def add_book():
         print("No book added.")
         return
 
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
-    cursor.execute("SELECT id FROM books WHERE LOWER(title) = LOWER(?)", (info["title"],))
-    if cursor.fetchone():
-        conn.close()
-        print("That book already exists.")
-        return
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id FROM books WHERE LOWER(title) = LOWER(?)", (info["title"],))
+        if cursor.fetchone():
+            print("That book already exists.")
+            return
 
-    cursor.execute(
-        "INSERT INTO books (title, author, year, status, borrower) VALUES (?, ?, ?, ?, ?)",
-        (info["title"], info["author"], info["year"], "available", None),
-    )
-    conn.commit()
-    conn.close()
+        cursor.execute(
+            "INSERT INTO books (title, author, year, status, borrower) VALUES (?, ?, ?, ?, ?)",
+            (info["title"], info["author"], info["year"], "available", None),
+        )
     print(f"Added: {info['title']} by {info['author']} ({info['year']})")
 
 
@@ -151,11 +145,9 @@ def remove_book():
     book = pick_book("Enter book number to remove: ")
     if book:
         book_id, title = book[0], book[1]
-        conn = sqlite3.connect(DB_NAME)
-        cursor = conn.cursor()
-        cursor.execute("DELETE FROM books WHERE id = ?", (book_id,))
-        conn.commit()
-        conn.close()
+        with sqlite3.connect(DB_NAME) as conn:
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM books WHERE id = ?", (book_id,))
         print("Removed:", title)
 
 
@@ -166,29 +158,25 @@ def search_books():
         return
 
     pattern = f"%{keyword}%"
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
-    cursor.execute(
-        """
-        SELECT title, author, year, status, borrower
-        FROM books
-        WHERE LOWER(title) LIKE LOWER(?) OR LOWER(author) LIKE LOWER(?)
-        ORDER BY id
-        """,
-        (pattern, pattern),
-    )
-    rows = cursor.fetchall()
-    conn.close()
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT id, title, author, year, status, borrower
+            FROM books
+            WHERE LOWER(title) LIKE LOWER(?) OR LOWER(author) LIKE LOWER(?)
+            ORDER BY id
+            """,
+            (pattern, pattern),
+        )
+        rows = cursor.fetchall()
 
     if not rows:
         print("No matching books found.")
         return
 
-    for index, (title, author, year, status, borrower) in enumerate(rows, start=1):
-        if status == "borrowed":
-            print(f"Found: {index}. {title} by {author} ({year}) - borrowed by {borrower}")
-        else:
-            print(f"Found: {index}. {title} by {author} ({year}) - {status}")
+    for index, book in enumerate(rows, start=1):
+        print(f"Found: {format_book_line(index, book)}")
 
 
 def borrow_book():
@@ -200,14 +188,12 @@ def borrow_book():
             if not new_borrower:
                 print("Borrower name cannot be empty.")
                 return
-            conn = sqlite3.connect(DB_NAME)
-            cursor = conn.cursor()
-            cursor.execute(
-                "UPDATE books SET status = ?, borrower = ? WHERE id = ?",
-                ("borrowed", new_borrower, book_id),
-            )
-            conn.commit()
-            conn.close()
+            with sqlite3.connect(DB_NAME) as conn:
+                cursor = conn.cursor()
+                cursor.execute(
+                    "UPDATE books SET status = ?, borrower = ? WHERE id = ?",
+                    ("borrowed", new_borrower, book_id),
+                )
             print(f"Borrowed: {title} by {new_borrower}")
         else:
             print(f"That book is already borrowed by {borrower}.")
@@ -218,14 +204,12 @@ def return_book():
     if book:
         book_id, title, _, _, status, _ = book
         if status == "borrowed":
-            conn = sqlite3.connect(DB_NAME)
-            cursor = conn.cursor()
-            cursor.execute(
-                "UPDATE books SET status = ?, borrower = NULL WHERE id = ?",
-                ("available", book_id),
-            )
-            conn.commit()
-            conn.close()
+            with sqlite3.connect(DB_NAME) as conn:
+                cursor = conn.cursor()
+                cursor.execute(
+                    "UPDATE books SET status = ?, borrower = NULL WHERE id = ?",
+                    ("available", book_id),
+                )
             print("Returned:", title)
         else:
             print("That book is already available.")
