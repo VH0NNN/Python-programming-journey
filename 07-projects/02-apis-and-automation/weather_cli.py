@@ -1,3 +1,4 @@
+from pathlib import Path
 import sqlite3
 import time
 from datetime import datetime
@@ -36,56 +37,63 @@ WEATHER_CODES = {
     99: "Thunderstorm with heavy hail",
 }
 
-DB_NAME = "weather.db"
+DB_NAME = Path(__file__).resolve().parent / "weather.db"
 
 
 def init_db():
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS history (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            location TEXT NOT NULL,
-            temperature TEXT NOT NULL,
-            condition TEXT NOT NULL,
-            fetched_at TEXT NOT NULL
-        )
-    """)
-    conn.commit()
-    conn.close()
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                location TEXT NOT NULL,
+                temperature TEXT NOT NULL,
+                condition TEXT NOT NULL,
+                fetched_at TEXT NOT NULL
+            )
+        """)
 
 
 def save_history(location, temperature, condition):
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
     fetched_at = datetime.now().strftime("%b %d, %Y at %I:%M %p").replace(" 0", " ")
-    cursor.execute(
-        "INSERT INTO history (location, temperature, condition, fetched_at) VALUES (?, ?, ?, ?)",
-        (location, temperature, condition, fetched_at),
-    )
-    conn.commit()
-    conn.close()
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "INSERT INTO history (location, temperature, condition, fetched_at) VALUES (?, ?, ?, ?)",
+            (location, temperature, condition, fetched_at),
+        )
 
 
 def view_history():
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
-    cursor.execute("""
-        SELECT location, temperature, condition, fetched_at
-        FROM history
-        ORDER BY id DESC
-        LIMIT 10
-    """)
-    rows = cursor.fetchall()
-    conn.close()
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT location, temperature, condition, fetched_at
+            FROM history
+            ORDER BY id DESC
+            LIMIT 10
+        """)
+        rows = cursor.fetchall()
 
     if not rows:
         print("\nNo weather history yet.")
         return
 
-    print("\n=== Recent Weather History ===")
-    for i, (location, temp, condition, fetched_at) in enumerate(rows, start=1):
-        print(f"{i}. {location} — {temp}, {condition} ({fetched_at})")
+    lines = [
+        f"{i}. {location} - {temp}, {condition} ({fetched_at})"
+        for i, (location, temp, condition, fetched_at) in enumerate(rows, start=1)
+    ]
+    title = "Recent Weather History"
+    content_width = max(46, len(title) + 2, max(len(line) for line in lines))
+    border = "=" * (content_width + 4)
+    divider = "-" * (content_width + 4)
+
+    print(f"\n{border}")
+    print(f"| {title.center(content_width)} |")
+    print(divider)
+    for line in lines:
+        print(f"| {line:<{content_width}} |")
+    print(border)
 
 
 def clear_history():
@@ -94,12 +102,10 @@ def clear_history():
         print("Cancelled. History was not cleared.")
         return
 
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
-    cursor.execute("DELETE FROM history")
-    deleted = cursor.rowcount
-    conn.commit()
-    conn.close()
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM history")
+        deleted = cursor.rowcount
 
     print(f"Cleared {deleted} history record(s).")
 
