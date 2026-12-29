@@ -2,10 +2,23 @@ from pathlib import Path
 import sqlite3
 import requests
 
+DB_NAME = "library.db"
 DB_NAME = Path(__file__).resolve().parent / "library.db"
 
 
 def init_db():
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS books (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            author TEXT NOT NULL,
+            year TEXT NOT NULL,
+            status TEXT NOT NULL,
+            borrower TEXT
+        )
+    """)
     with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
         cursor.execute("""
@@ -19,6 +32,15 @@ def init_db():
             )
         """)
 
+    cursor.execute("SELECT COUNT(*) FROM books")
+    if cursor.fetchone()[0] == 0:
+        cursor.executemany(
+            "INSERT INTO books (title, author, year, status, borrower) VALUES (?, ?, ?, ?, ?)",
+            [
+                ("Clean Code", "Robert C. Martin", "2008", "available", None),
+                ("Python Crash Course", "Eric Matthes", "2015", "available", None),
+            ],
+        )
         cursor.execute("SELECT COUNT(*) FROM books")
         if cursor.fetchone()[0] == 0:
             cursor.executemany(
@@ -29,8 +51,17 @@ def init_db():
                 ],
             )
 
+    conn.commit()
+    conn.close()
+
 
 def get_all_books():
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, title, author, year, status, borrower FROM books ORDER BY id")
+    rows = cursor.fetchall()
+    conn.close()
+    return rows
     with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT id, title, author, year, status, borrower FROM books ORDER BY id")
@@ -60,15 +91,18 @@ def fetch_book_info(title):
     try:
         response = requests.get(url, params=params, timeout=15)
     except requests.RequestException as err:
+        print("Network error:", err)
         print(f"[!] Network error: {err}")
         return None
 
     if response.status_code != 200:
+        print("Request failed with status code:", response.status_code)
         print(f"[!] Request failed with status code: {response.status_code}")
         return None
 
     docs = response.json().get("docs", [])
     if not docs:
+        print("No matching books found.")
         print("[!] No matching books found.")
         return None
 
@@ -119,23 +153,38 @@ def display_book_list(title_text, books):
 def view_books():
     books = get_all_books()
     if not books:
+        print("No books in the library.")
         print("\nNo books in the library.")
         return
+    for index, (_, title, author, year, status, borrower) in enumerate(books, start=1):
+        if status == "borrowed":
+            print(f"{index}. {title} by {author} ({year}) - borrowed by {borrower}")
+        else:
+            print(f"{index}. {title} by {author} ({year}) - {status}")
     display_book_list("Library Catalog", books)
 
 
 def pick_book(prompt):
     books = get_all_books()
     if not books:
+        print("No books in the library.")
         print("\nNo books in the library.")
         return None
+    for index, (_, title, author, year, status, borrower) in enumerate(books, start=1):
+        if status == "borrowed":
+            print(f"{index}. {title} by {author} ({year}) - borrowed by {borrower}")
+        else:
+            print(f"{index}. {title} by {author} ({year}) - {status}")
     display_book_list("Select a Book", books)
     try:
+        choice = int(input(prompt))
         choice = int(input(prompt).strip())
         if 1 <= choice <= len(books):
             return books[choice - 1]
+        print("Invalid book number.")
         print("[!] Invalid book number.")
     except ValueError:
+        print("Please enter a valid number.")
         print("[!] Please enter a valid number.")
     return None
 
@@ -151,6 +200,13 @@ def add_book():
         print("No book added.")
         return
 
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM books WHERE LOWER(title) = LOWER(?)", (info["title"],))
+    if cursor.fetchone():
+        conn.close()
+        print("That book already exists.")
+        return
     with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT id FROM books WHERE LOWER(title) = LOWER(?)", (info["title"],))
@@ -158,6 +214,12 @@ def add_book():
             print("That book already exists.")
             return
 
+    cursor.execute(
+        "INSERT INTO books (title, author, year, status, borrower) VALUES (?, ?, ?, ?, ?)",
+        (info["title"], info["author"], info["year"], "available", None),
+    )
+    conn.commit()
+    conn.close()
         cursor.execute(
             "INSERT INTO books (title, author, year, status, borrower) VALUES (?, ?, ?, ?, ?)",
             (info["title"], info["author"], info["year"], "available", None),
@@ -169,6 +231,12 @@ def remove_book():
     book = pick_book("Enter book number to remove: ")
     if book:
         book_id, title = book[0], book[1]
+        conn = sqlite3.connect(DB_NAME)
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM books WHERE id = ?", (book_id,))
+        conn.commit()
+        conn.close()
+        print("Removed:", title)
         confirm = input(f"Are you sure you want to remove '{title}'? (y/n): ").strip().lower()
         if confirm != "y":
             print("Cancelled. Book was not removed.")
@@ -182,10 +250,24 @@ def remove_book():
 def search_books():
     keyword = input("Enter title, author, or keyword to search: ").strip()
     if not keyword:
+        print("Search term cannot be empty.")
         print("[!] Search term cannot be empty.")
         return
 
     pattern = f"%{keyword}%"
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute(
+        """
+        SELECT title, author, year, status, borrower
+        FROM books
+        WHERE LOWER(title) LIKE LOWER(?) OR LOWER(author) LIKE LOWER(?)
+        ORDER BY id
+        """,
+        (pattern, pattern),
+    )
+    rows = cursor.fetchall()
+    conn.close()
     with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
         cursor.execute(
@@ -200,9 +282,15 @@ def search_books():
         rows = cursor.fetchall()
 
     if not rows:
+        print("No matching books found.")
         print(f"[!] No matching books found for '{keyword}'.")
         return
 
+    for index, (title, author, year, status, borrower) in enumerate(rows, start=1):
+        if status == "borrowed":
+            print(f"Found: {index}. {title} by {author} ({year}) - borrowed by {borrower}")
+        else:
+            print(f"Found: {index}. {title} by {author} ({year}) - {status}")
     display_book_list(f"Search Results: {keyword}", rows)
 
 
@@ -215,6 +303,14 @@ def borrow_book():
             if not new_borrower:
                 print("Borrower name cannot be empty.")
                 return
+            conn = sqlite3.connect(DB_NAME)
+            cursor = conn.cursor()
+            cursor.execute(
+                "UPDATE books SET status = ?, borrower = ? WHERE id = ?",
+                ("borrowed", new_borrower, book_id),
+            )
+            conn.commit()
+            conn.close()
             with sqlite3.connect(DB_NAME) as conn:
                 cursor = conn.cursor()
                 cursor.execute(
@@ -231,6 +327,14 @@ def return_book():
     if book:
         book_id, title, _, _, status, _ = book
         if status == "borrowed":
+            conn = sqlite3.connect(DB_NAME)
+            cursor = conn.cursor()
+            cursor.execute(
+                "UPDATE books SET status = ?, borrower = NULL WHERE id = ?",
+                ("available", book_id),
+            )
+            conn.commit()
+            conn.close()
             with sqlite3.connect(DB_NAME) as conn:
                 cursor = conn.cursor()
                 cursor.execute(
@@ -265,12 +369,38 @@ def display_menu():
 
 init_db()
 
+while True:
+    print("\n1. View Books")
+    print("2. Add a Book")
+    print("3. Remove a Book")
+    print("4. Search a Book")
+    print("5. Borrow a Book")
+    print("6. Return a Book")
+    print("7. Exit")
 try:
     while True:
         display_menu()
 
+    choice = input("Choose an option: ")
         choice = input("Choose an option (1-7): ").strip()
 
+    if choice == "1":
+        view_books()
+    elif choice == "2":
+        add_book()
+    elif choice == "3":
+        remove_book()
+    elif choice == "4":
+        search_books()
+    elif choice == "5":
+        borrow_book()
+    elif choice == "6":
+        return_book()
+    elif choice == "7":
+        print("Goodbye!")
+        break
+    else:
+        print("Invalid Option.")
         if choice == "1":
             view_books()
         elif choice == "2":
