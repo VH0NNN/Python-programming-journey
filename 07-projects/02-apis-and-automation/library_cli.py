@@ -1,3 +1,4 @@
+from datetime import datetime
 from pathlib import Path
 import sqlite3
 import requests
@@ -15,17 +16,23 @@ def init_db():
                 author TEXT NOT NULL,
                 year TEXT NOT NULL,
                 status TEXT NOT NULL,
-                borrower TEXT
+                borrower TEXT,
+                borrowed_at TEXT
             )
         """)
+
+        cursor.execute("PRAGMA table_info(books)")
+        columns = {row[1] for row in cursor.fetchall()}
+        if "borrowed_at" not in columns:
+            cursor.execute("ALTER TABLE books ADD COLUMN borrowed_at TEXT")
 
         cursor.execute("SELECT COUNT(*) FROM books")
         if cursor.fetchone()[0] == 0:
             cursor.executemany(
-                "INSERT INTO books (title, author, year, status, borrower) VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO books (title, author, year, status, borrower, borrowed_at) VALUES (?, ?, ?, ?, ?, ?)",
                 [
-                    ("Clean Code", "Robert C. Martin", "2008", "available", None),
-                    ("Python Crash Course", "Eric Matthes", "2015", "available", None),
+                    ("Clean Code", "Robert C. Martin", "2008", "available", None, None),
+                    ("Python Crash Course", "Eric Matthes", "2015", "available", None, None),
                 ],
             )
 
