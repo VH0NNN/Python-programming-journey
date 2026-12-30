@@ -1,9 +1,11 @@
 from datetime import datetime
+import json
 from pathlib import Path
 import sqlite3
 import requests
 
 DB_NAME = Path(__file__).resolve().parent / "library.db"
+EXPORT_PATH = Path(__file__).resolve().parent / "library_export.json"
 
 
 def init_db():
@@ -322,6 +324,24 @@ def return_book():
             print("Returned:", title)
         else:
             print("[!] That book is already available.")
+
+
+def export_catalog_json():
+    books = get_all_books()
+    payload = [
+        {
+            "title": title,
+            "author": author,
+            "year": year,
+            "status": status,
+            "borrower": borrower,
+            "borrowed_at": borrowed_at,
+        }
+        for _, title, author, year, status, borrower, borrowed_at in books
+    ]
+    with open(EXPORT_PATH, "w", encoding="utf-8") as file:
+        json.dump(payload, file, indent=2)
+    print(f"Exported {len(payload)} book(s) to {EXPORT_PATH.name}.")
 
 
 def display_menu():
