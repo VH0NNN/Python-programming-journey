@@ -213,7 +213,7 @@ def fetch_weather(lat, lon):
     params = {
         "latitude": lat,
         "longitude": lon,
-        "current": "temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m",
+        "current": "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m",
         "timezone": "auto",
     }
 
@@ -321,10 +321,14 @@ def display_weather(name, data, source, temp_unit="C"):
         ("Updated", f"{last_updated} ({tz_name} / {tz_abbr})"),
         ("Condition", condition),
         ("Temperature", format_temperature(current["temperature_2m"], temp_unit)),
+    ]
+    if "apparent_temperature" in current:
+        rows.append(("Feels Like", format_temperature(current["apparent_temperature"], temp_unit)))
+    rows.extend([
         ("Humidity", f"{current['relative_humidity_2m']}{units['relative_humidity_2m']}"),
         ("Precipitation", f"{current['precipitation']} {units['precipitation']}"),
         ("Wind Speed", f"{current['wind_speed_10m']} {units['wind_speed_10m']}"),
-    ]
+    ])
 
     title = f" {name} "
     meta = f"Source: {source}"
