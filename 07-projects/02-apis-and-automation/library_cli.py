@@ -206,6 +206,26 @@ def add_book():
     print(f"Added: {info['title']} by {info['author']} ({info['year']})")
 
 
+def edit_book():
+    book = pick_book("Enter book number to edit: ")
+    if not book:
+        return
+
+    book_id, title, author, year, _, _, _ = book
+    print("Leave a field blank to keep its current value.")
+    new_title = input(f"Title [{title}]: ").strip() or title
+    new_author = input(f"Author [{author}]: ").strip() or author
+    new_year = input(f"Year [{year}]: ").strip() or year
+
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "UPDATE books SET title = ?, author = ?, year = ? WHERE id = ?",
+            (new_title, new_author, new_year, book_id),
+        )
+    print(f"Updated: {new_title} by {new_author} ({new_year})")
+
+
 def remove_book():
     book = pick_book("Enter book number to remove: ")
     if book:
