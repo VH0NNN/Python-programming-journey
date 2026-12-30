@@ -309,7 +309,7 @@ def borrow_book():
 
 
 def return_book():
-    book = pick_book("Enter book number to return: ")
+    book = pick_book("Enter book number to return: ", status_filter="borrowed")
     if book:
         book_id, title, _, _, status, _, _ = book
         if status == "borrowed":
