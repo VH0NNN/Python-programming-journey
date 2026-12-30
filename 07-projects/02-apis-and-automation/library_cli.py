@@ -173,12 +173,16 @@ def view_books():
     display_book_list(f"{heading} - by {sort_by}", books)
 
 
-def pick_book(prompt):
-    books = get_all_books()
+def pick_book(prompt, status_filter=None):
+    books = get_all_books(status_filter=status_filter)
     if not books:
-        print("\nNo books in the library.")
+        if status_filter:
+            print(f"\nNo {status_filter} books in the library.")
+        else:
+            print("\nNo books in the library.")
         return None
-    display_book_list("Select a Book", books)
+    heading = f"Select a Book ({status_filter.title()})" if status_filter else "Select a Book"
+    display_book_list(heading, books)
     try:
         choice = int(input(f"{prompt.rstrip(': ')} (0 to cancel): ").strip())
         if choice == 0:
@@ -284,7 +288,7 @@ def search_books():
 
 
 def borrow_book():
-    book = pick_book("Enter book number to borrow: ")
+    book = pick_book("Enter book number to borrow: ", status_filter="available")
     if book:
         book_id, title, _, _, status, borrower, _ = book
         if status == "available":
