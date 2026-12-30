@@ -150,6 +150,16 @@ def save_history(location, temperature, condition):
 def view_history():
     with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
+        cursor.execute("SELECT COUNT(*) FROM history")
+        total = cursor.fetchone()[0]
+        cursor.execute("""
+            SELECT location, COUNT(*) AS hits
+            FROM history
+            GROUP BY location
+            ORDER BY hits DESC
+            LIMIT 1
+        """)
+        top_row = cursor.fetchone()
         cursor.execute("""
             SELECT location, temperature, condition, fetched_at
             FROM history
@@ -167,12 +177,16 @@ def view_history():
         for i, (location, temp, condition, fetched_at) in enumerate(rows, start=1)
     ]
     title = "Recent Weather History"
-    content_width = max(46, len(title) + 2, max(len(line) for line in lines))
+    summary = f"Total lookups: {total}"
+    if top_row:
+        summary = f"{summary} | Top: {top_row[0]} ({top_row[1]}x)"
+    content_width = max(46, len(title) + 2, len(summary), max(len(line) for line in lines))
     border = "=" * (content_width + 4)
     divider = "-" * (content_width + 4)
 
     print(f"\n{border}")
     print(f"| {title.center(content_width)} |")
+    print(f"| {summary.center(content_width)} |")
     print(divider)
     for line in lines:
         print(f"| {line:<{content_width}} |")
