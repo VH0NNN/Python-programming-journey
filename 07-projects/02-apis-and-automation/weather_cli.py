@@ -62,6 +62,35 @@ def init_db():
         """)
 
 
+def get_favorites():
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id, name, lat, lon FROM favorites ORDER BY name")
+        return cursor.fetchall()
+
+
+def add_favorite(name, lat, lon):
+    try:
+        with sqlite3.connect(DB_NAME) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "INSERT INTO favorites (name, lat, lon) VALUES (?, ?, ?)",
+                (name, lat, lon),
+            )
+        print(f"Saved '{name}' to favorites.")
+        return True
+    except sqlite3.IntegrityError:
+        print(f"[!] '{name}' is already in favorites.")
+        return False
+
+
+def remove_favorite(fav_id):
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM favorites WHERE id = ?", (fav_id,))
+        return cursor.rowcount > 0
+
+
 def save_history(location, temperature, condition):
     fetched_at = datetime.now().strftime("%b %d, %Y at %I:%M %p").replace(" 0", " ")
     with sqlite3.connect(DB_NAME) as conn:
