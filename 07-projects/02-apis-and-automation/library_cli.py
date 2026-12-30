@@ -406,11 +406,15 @@ def display_menu():
     print(divider)
     print(f"| {'  1. View Books':<{width - 4}} |")
     print(f"| {'  2. Add a Book':<{width - 4}} |")
-    print(f"| {'  3. Remove a Book':<{width - 4}} |")
-    print(f"| {'  4. Search a Book':<{width - 4}} |")
-    print(f"| {'  5. Borrow a Book':<{width - 4}} |")
-    print(f"| {'  6. Return a Book':<{width - 4}} |")
-    print(f"| {'  7. Exit':<{width - 4}} |")
+    print(f"| {'  3. Edit a Book':<{width - 4}} |")
+    print(f"| {'  4. Remove a Book':<{width - 4}} |")
+    print(f"| {'  5. Search a Book':<{width - 4}} |")
+    print(f"| {'  6. Borrow a Book':<{width - 4}} |")
+    print(f"| {'  7. Return a Book':<{width - 4}} |")
+    print(divider)
+    print(f"| {'  8. Export Catalog to JSON':<{width - 4}} |")
+    print(f"| {'  9. Import Books from JSON':<{width - 4}} |")
+    print(f"| {' 10. Exit':<{width - 4}} |")
     print(border)
 
 
@@ -421,25 +425,31 @@ def main():
         while True:
             display_menu()
 
-            choice = input("Choose an option (1-7): ").strip()
+            choice = input("Choose an option (1-10): ").strip()
 
             if choice == "1":
                 view_books()
             elif choice == "2":
                 add_book()
             elif choice == "3":
-                remove_book()
+                edit_book()
             elif choice == "4":
-                search_books()
+                remove_book()
             elif choice == "5":
-                borrow_book()
+                search_books()
             elif choice == "6":
-                return_book()
+                borrow_book()
             elif choice == "7":
+                return_book()
+            elif choice == "8":
+                export_catalog_json()
+            elif choice == "9":
+                import_books_json()
+            elif choice == "10":
                 print("\nGoodbye!")
                 break
             else:
-                print("[!] Invalid option. Please enter 1-7.")
+                print("[!] Invalid option. Please enter 1-10.")
                 continue
 
             input("\nPress Enter to return to menu...")
