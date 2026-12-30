@@ -193,6 +193,12 @@ def clear_history():
     print(f"Cleared {deleted} history record(s).")
 
 
+def degrees_to_compass(degrees):
+    directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+    index = round(degrees / 45) % 8
+    return directions[index]
+
+
 def format_temperature(temp_c, unit="C"):
     if unit == "F":
         temp_f = (temp_c * 9 / 5) + 32
@@ -213,7 +219,7 @@ def fetch_weather(lat, lon):
     params = {
         "latitude": lat,
         "longitude": lon,
-        "current": "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m",
+        "current": "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m",
         "timezone": "auto",
     }
 
@@ -324,10 +330,14 @@ def display_weather(name, data, source, temp_unit="C"):
     ]
     if "apparent_temperature" in current:
         rows.append(("Feels Like", format_temperature(current["apparent_temperature"], temp_unit)))
+    wind_text = f"{current['wind_speed_10m']} {units['wind_speed_10m']}"
+    if "wind_direction_10m" in current:
+        compass = degrees_to_compass(current["wind_direction_10m"])
+        wind_text = f"{wind_text} ({compass})"
     rows.extend([
         ("Humidity", f"{current['relative_humidity_2m']}{units['relative_humidity_2m']}"),
         ("Precipitation", f"{current['precipitation']} {units['precipitation']}"),
-        ("Wind Speed", f"{current['wind_speed_10m']} {units['wind_speed_10m']}"),
+        ("Wind Speed", wind_text),
     ])
 
     title = f" {name} "
