@@ -6,9 +6,18 @@ if not title:
     raise SystemExit(1)
 
 url = "https://openlibrary.org/search.json"
-params = {"q": title, "limit": 3}
+params = {
+    "q": title,
+    "limit": 3,
+    "fields": "title,author_name,first_publish_year",
+}
 
-response = requests.get(url, params=params)
+print(f"Searching Open Library for '{title}'...")
+try:
+    response = requests.get(url, params=params, timeout=15)
+except requests.RequestException as err:
+    print(f"[!] Network error: {err}")
+    raise SystemExit(1)
 
 if response.status_code == 200:
     data = response.json()
