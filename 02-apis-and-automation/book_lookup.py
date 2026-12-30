@@ -1,6 +1,9 @@
 import requests
 
 title = input("Enter a book title to look up: ").strip()
+if not title:
+    print("[!] Book title cannot be empty.")
+    raise SystemExit(1)
 
 url = "https://openlibrary.org/search.json"
 params = {"q": title, "limit": 3}
