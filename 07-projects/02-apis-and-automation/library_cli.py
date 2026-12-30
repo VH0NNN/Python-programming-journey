@@ -30,10 +30,16 @@ def init_db():
             )
 
 
-def get_all_books():
+def get_all_books(status_filter=None):
     with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
-        cursor.execute("SELECT id, title, author, year, status, borrower FROM books ORDER BY id")
+        if status_filter:
+            cursor.execute(
+                "SELECT id, title, author, year, status, borrower FROM books WHERE status = ? ORDER BY id",
+                (status_filter,),
+            )
+        else:
+            cursor.execute("SELECT id, title, author, year, status, borrower FROM books ORDER BY id")
         return cursor.fetchall()
 
 
@@ -122,11 +128,25 @@ def display_book_list(title_text, books):
 
 
 def view_books():
-    books = get_all_books()
+    filter_choice = input("Filter ([A]ll / [V]ailable / [B]orrowed, Enter for All): ").strip().lower()
+    if filter_choice in ("", "a", "all"):
+        books = get_all_books()
+        heading = "Library Catalog (All)"
+    elif filter_choice in ("v", "available"):
+        books = get_all_books("available")
+        heading = "Library Catalog (Available)"
+    elif filter_choice in ("b", "borrowed"):
+        books = get_all_books("borrowed")
+        heading = "Library Catalog (Borrowed)"
+    else:
+        print("[!] Invalid filter. Showing all books.")
+        books = get_all_books()
+        heading = "Library Catalog (All)"
+
     if not books:
-        print("\nNo books in the library.")
+        print("\nNo books match that filter.")
         return
-    display_book_list("Library Catalog", books)
+    display_book_list(heading, books)
 
 
 def pick_book(prompt):
