@@ -136,7 +136,10 @@ def pick_book(prompt):
         return None
     display_book_list("Select a Book", books)
     try:
-        choice = int(input(prompt).strip())
+        choice = int(input(f"{prompt.rstrip(': ')} (0 to cancel): ").strip())
+        if choice == 0:
+            print("Cancelled.")
+            return None
         if 1 <= choice <= len(books):
             return books[choice - 1]
         print("[!] Invalid book number.")
