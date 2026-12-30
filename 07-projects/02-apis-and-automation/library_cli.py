@@ -291,33 +291,39 @@ def display_menu():
     print(border)
 
 
-init_db()
+def main():
+    init_db()
 
-try:
-    while True:
-        display_menu()
+    try:
+        while True:
+            display_menu()
 
-        choice = input("Choose an option (1-7): ").strip()
+            choice = input("Choose an option (1-7): ").strip()
 
-        if choice == "1":
-            view_books()
-        elif choice == "2":
-            add_book()
-        elif choice == "3":
-            remove_book()
-        elif choice == "4":
-            search_books()
-        elif choice == "5":
-            borrow_book()
-        elif choice == "6":
-            return_book()
-        elif choice == "7":
-            print("\nGoodbye!")
-            break
-        else:
-            print("[!] Invalid option. Please enter 1-7.")
-            continue
+            if choice == "1":
+                view_books()
+            elif choice == "2":
+                add_book()
+            elif choice == "3":
+                remove_book()
+            elif choice == "4":
+                search_books()
+            elif choice == "5":
+                borrow_book()
+            elif choice == "6":
+                return_book()
+            elif choice == "7":
+                print("\nGoodbye!")
+                break
+            else:
+                print("[!] Invalid option. Please enter 1-7.")
+                continue
 
-        input("\nPress Enter to return to menu...")
-except (KeyboardInterrupt, EOFError):
-    print("\n\nGoodbye!")
+            input("\nPress Enter to return to menu...")
+    except (KeyboardInterrupt, EOFError):
+        print("\n\nGoodbye!")
+
+
+if __name__ == "__main__":
+    main()
+
