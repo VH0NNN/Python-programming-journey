@@ -344,6 +344,55 @@ def export_catalog_json():
     print(f"Exported {len(payload)} book(s) to {EXPORT_PATH.name}.")
 
 
+def import_books_json():
+    default_path = Path(__file__).resolve().parents[2] / "books.json"
+    raw_path = input(f"JSON file path (Enter for {default_path.name}): ").strip()
+    target = Path(raw_path) if raw_path else default_path
+
+    if not target.exists():
+        print(f"[!] File not found: {target}")
+        return
+
+    try:
+        with open(target, "r", encoding="utf-8") as file:
+            records = json.load(file)
+    except (OSError, ValueError) as err:
+        print(f"[!] Failed to read JSON file: {err}")
+        return
+
+    if not isinstance(records, list):
+        print("[!] JSON file must contain a list of book objects.")
+        return
+
+    imported = 0
+    skipped = 0
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+        for item in records:
+            if not isinstance(item, dict) or not item.get("title"):
+                skipped += 1
+                continue
+            title = str(item["title"]).strip()
+            cursor.execute("SELECT id FROM books WHERE LOWER(title) = LOWER(?)", (title,))
+            if cursor.fetchone():
+                skipped += 1
+                continue
+            author = str(item.get("author", "Unknown"))
+            year = str(item.get("year", "Unknown"))
+            status = item.get("status", "available")
+            if status not in ("available", "borrowed"):
+                status = "available"
+            borrower = item.get("borrower") if status == "borrowed" else None
+            borrowed_at = item.get("borrowed_at") if status == "borrowed" else None
+            cursor.execute(
+                "INSERT INTO books (title, author, year, status, borrower, borrowed_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (title, author, year, status, borrower, borrowed_at),
+            )
+            imported += 1
+
+    print(f"Imported {imported} book(s), skipped {skipped}.")
+
+
 def display_menu():
     total, available, borrowed = get_library_stats()
     stats = f"Total: {total} | Available: {available} | Borrowed: {borrowed}"
