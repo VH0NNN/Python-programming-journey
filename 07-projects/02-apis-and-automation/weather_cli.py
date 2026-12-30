@@ -91,6 +91,52 @@ def remove_favorite(fav_id):
         return cursor.rowcount > 0
 
 
+def manage_favorites():
+    favorites = get_favorites()
+    print("\n=== Favorite Cities ===")
+    if favorites:
+        for i, (_, name, lat, lon) in enumerate(favorites, start=1):
+            print(f"{i}. {name} ({lat:.2f}, {lon:.2f})")
+    else:
+        print("No saved favorite cities yet.")
+
+    print("\n[A] Add city  |  [D] Delete favorite  |  [Number] Check weather  |  [Enter] Back")
+    action = input("Choose action: ").strip().lower()
+    if not action:
+        return None
+    if action == "a":
+        query = input("Enter city name to save: ").strip()
+        if not query:
+            print("[!] City name cannot be empty.")
+            return None
+        result = search_city(query)
+        if result:
+            name, lat, lon = result
+            add_favorite(name, lat, lon)
+        return None
+    if action == "d":
+        if not favorites:
+            print("[!] No favorites to delete.")
+            return None
+        try:
+            idx = int(input("Enter favorite number to remove (0 to cancel): ").strip())
+        except ValueError:
+            print("[!] Invalid number.")
+            return None
+        if 1 <= idx <= len(favorites):
+            fav_id, name, _, _ = favorites[idx - 1]
+            if remove_favorite(fav_id):
+                print(f"Removed '{name}' from favorites.")
+        return None
+    if action.isdigit():
+        idx = int(action)
+        if 1 <= idx <= len(favorites):
+            _, name, lat, lon = favorites[idx - 1]
+            return name, lat, lon
+    print("[!] Invalid favorites action.")
+    return None
+
+
 def save_history(location, temperature, condition):
     fetched_at = datetime.now().strftime("%b %d, %Y at %I:%M %p").replace(" 0", " ")
     with sqlite3.connect(DB_NAME) as conn:
@@ -324,9 +370,10 @@ def display_menu(cache, now):
     print(f"| {'Other Options':<{width - 4}} |")
     print(f"| {'  5. Search by city name':<{width - 4}} |")
     print(f"| {'  6. Enter custom coordinates':<{width - 4}} |")
-    print(f"| {'  7. View recent history':<{width - 4}} |")
-    print(f"| {'  8. Clear history':<{width - 4}} |")
-    print(f"| {'  9. Exit':<{width - 4}} |")
+    print(f"| {'  7. Favorite cities':<{width - 4}} |")
+    print(f"| {'  8. View recent history':<{width - 4}} |")
+    print(f"| {'  9. Clear history':<{width - 4}} |")
+    print(f"| {' 10. Exit':<{width - 4}} |")
     print(border)
     print("Tip: Append 'r' to force refresh (e.g., 1r)")
 
@@ -339,27 +386,33 @@ def main():
         while True:
             display_menu(cache, time.time())
 
-            choice = input("Choose an option (1-9): ").strip().lower()
+            choice = input("Choose an option (1-10): ").strip().lower()
 
             force_refresh = choice.endswith("r") and choice != "r"
             if force_refresh:
                 choice = choice[:-1]
 
-            if choice == "9":
+            if choice == "10":
                 print("\nGoodbye!")
                 break
 
-            if choice == "8":
+            if choice == "9":
                 clear_history()
                 input("\nPress Enter to return to menu...")
                 continue
 
-            if choice == "7":
+            if choice == "8":
                 view_history()
                 input("\nPress Enter to return to menu...")
                 continue
 
-            if choice == "5":
+            if choice == "7":
+                fav = manage_favorites()
+                if not fav:
+                    input("\nPress Enter to return to menu...")
+                    continue
+                name, lat, lon = fav
+            elif choice == "5":
                 query = input("Enter city name: ").strip()
                 if not query:
                     print("[!] City name cannot be empty.")
@@ -377,7 +430,7 @@ def main():
             elif choice in CITIES:
                 name, lat, lon = CITIES[choice]
             else:
-                print("[!] Invalid choice. Please enter 1-9 (or add 'r' to refresh).")
+                print("[!] Invalid choice. Please enter 1-10 (or add 'r' to refresh).")
                 continue
 
             cache_key = f"{lat:.4f},{lon:.4f}"
