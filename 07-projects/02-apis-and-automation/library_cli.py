@@ -184,8 +184,13 @@ def add_book():
 
     info = fetch_book_info(title)
     if not info:
-        print("No book added.")
-        return
+        manual = input("Add book details manually instead? (y/n): ").strip().lower()
+        if manual != "y":
+            print("No book added.")
+            return
+        author = input("Enter author name: ").strip() or "Unknown"
+        year = input("Enter publication year: ").strip() or "Unknown"
+        info = {"title": title, "author": author, "year": year}
 
     with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
@@ -195,8 +200,8 @@ def add_book():
             return
 
         cursor.execute(
-            "INSERT INTO books (title, author, year, status, borrower) VALUES (?, ?, ?, ?, ?)",
-            (info["title"], info["author"], info["year"], "available", None),
+            "INSERT INTO books (title, author, year, status, borrower, borrowed_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (info["title"], info["author"], info["year"], "available", None, None),
         )
     print(f"Added: {info['title']} by {info['author']} ({info['year']})")
 
