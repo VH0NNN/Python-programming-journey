@@ -4,11 +4,17 @@ My hands-on journey learning Python by building practical projects—progressing
 
 ## Learning Roadmap
 - [x] **01 - Fundamentals** (variables, input, conditionals, loops, functions)
-- [ ] **APIs & Automation**
-- [ ] **Databases**
-- [ ] **Machine Learning**
-- [ ] **Development**
+- [x] **02 - APIs & Automation** (`requests`, JSON parsing, timeouts, error handling, Open Library & Open-Meteo APIs)
+- [x] **03 - Databases** (SQLite `CREATE`, `INSERT`, `SELECT`, `UPDATE`, `DELETE`, parameterized queries, context managers)
+- [ ] **04 - Machine Learning**
+- [ ] **05 - Development**
 - [x] **07 - Projects**
+
+## Practice Drills
+- `02-apis-and-automation/first_api.py` — First HTTP GET request using the Cat Facts API
+- `02-apis-and-automation/book_lookup.py` — Open Library search script
+- `03-databases/sqlite_basics.py` — Self-contained SQLite CRUD demo
+- `03-databases/movies_drill.py` — SQLite movies table CRUD drill
 
 ## Completed Projects
 
