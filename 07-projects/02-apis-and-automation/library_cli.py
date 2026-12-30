@@ -42,11 +42,11 @@ def get_all_books(status_filter=None):
         cursor = conn.cursor()
         if status_filter:
             cursor.execute(
-                "SELECT id, title, author, year, status, borrower FROM books WHERE status = ? ORDER BY id",
+                "SELECT id, title, author, year, status, borrower, borrowed_at FROM books WHERE status = ? ORDER BY id",
                 (status_filter,),
             )
         else:
-            cursor.execute("SELECT id, title, author, year, status, borrower FROM books ORDER BY id")
+            cursor.execute("SELECT id, title, author, year, status, borrower, borrowed_at FROM books ORDER BY id")
         return cursor.fetchall()
 
 
@@ -114,9 +114,10 @@ def fetch_book_info(title):
 
 
 def format_book_line(index, book):
-    _, title, author, year, status, borrower = book
+    _, title, author, year, status, borrower, borrowed_at = book
     if status == "borrowed":
-        return f"{index}. {title} by {author} ({year}) - borrowed by {borrower}"
+        since = f" on {borrowed_at}" if borrowed_at else ""
+        return f"{index}. {title} by {author} ({year}) - borrowed by {borrower}{since}"
     return f"{index}. {title} by {author} ({year}) - {status}"
 
 
@@ -225,7 +226,7 @@ def search_books():
         cursor = conn.cursor()
         cursor.execute(
             """
-            SELECT id, title, author, year, status, borrower
+            SELECT id, title, author, year, status, borrower, borrowed_at
             FROM books
             WHERE LOWER(title) LIKE LOWER(?) OR LOWER(author) LIKE LOWER(?)
             ORDER BY id
@@ -244,19 +245,20 @@ def search_books():
 def borrow_book():
     book = pick_book("Enter book number to borrow: ")
     if book:
-        book_id, title, _, _, status, borrower = book
+        book_id, title, _, _, status, borrower, _ = book
         if status == "available":
             new_borrower = input("Enter borrower's name: ").strip()
             if not new_borrower:
                 print("[!] Borrower name cannot be empty.")
                 return
+            borrowed_at = datetime.now().strftime("%b %d, %Y").replace(" 0", " ")
             with sqlite3.connect(DB_NAME) as conn:
                 cursor = conn.cursor()
                 cursor.execute(
-                    "UPDATE books SET status = ?, borrower = ? WHERE id = ?",
-                    ("borrowed", new_borrower, book_id),
+                    "UPDATE books SET status = ?, borrower = ?, borrowed_at = ? WHERE id = ?",
+                    ("borrowed", new_borrower, borrowed_at, book_id),
                 )
-            print(f"Borrowed: {title} by {new_borrower}")
+            print(f"Borrowed: {title} by {new_borrower} ({borrowed_at})")
         else:
             print(f"[!] That book is already borrowed by {borrower}.")
 
@@ -264,12 +266,12 @@ def borrow_book():
 def return_book():
     book = pick_book("Enter book number to return: ")
     if book:
-        book_id, title, _, _, status, _ = book
+        book_id, title, _, _, status, _, _ = book
         if status == "borrowed":
             with sqlite3.connect(DB_NAME) as conn:
                 cursor = conn.cursor()
                 cursor.execute(
-                    "UPDATE books SET status = ?, borrower = NULL WHERE id = ?",
+                    "UPDATE books SET status = ?, borrower = NULL, borrowed_at = NULL WHERE id = ?",
                     ("available", book_id),
                 )
             print("Returned:", title)
