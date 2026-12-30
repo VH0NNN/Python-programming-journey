@@ -1,35 +1,33 @@
+from pathlib import Path
 import sqlite3
 
-conn = sqlite3.connect("movies.db")
-cursor = conn.cursor()
+DB_NAME = Path(__file__).resolve().parent / "movies.db"
 
-# 1. CREATE
-cursor.execute("""
-    CREATE TABLE IF NOT EXISTS movies (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        title TEXT NOT NULL,
-        rating INTEGER
+with sqlite3.connect(DB_NAME) as conn:
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS movies (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            rating INTEGER
+        )
+    """)
+    cursor.execute("DELETE FROM movies")
+
+    cursor.executemany(
+        "INSERT INTO movies (title, rating) VALUES (?, ?)",
+        [
+            ("Inception", 9),
+            ("Interstellar", 10),
+        ],
     )
-""")
 
-# 2. INSERT
-cursor.execute("INSERT INTO movies (title, rating) VALUES (?, ?)", ("Inception", 9))
-cursor.execute("INSERT INTO movies (title, rating) VALUES (?, ?)", ("Interstellar", 10))
-conn.commit()
+    cursor.execute("SELECT id, title, rating FROM movies ORDER BY id")
+    print("After insert:", cursor.fetchall())
 
-# 3. SELECT
-cursor.execute("SELECT id, title, rating FROM movies")
-print("After insert:", cursor.fetchall())
+    cursor.execute("UPDATE movies SET rating = ? WHERE title = ?", (10, "Inception"))
+    cursor.execute("DELETE FROM movies WHERE title = ?", ("Interstellar",))
 
-# 4. UPDATE
-cursor.execute("UPDATE movies SET rating = ? WHERE title = ?", (10, "Inception"))
-
-# 5. DELETE
-cursor.execute("DELETE FROM movies WHERE title = ?", ("Interstellar",))
-conn.commit()
-
-# 6. SELECT again
-cursor.execute("SELECT id, title, rating FROM movies")
-print("After update/delete:", cursor.fetchall())
-
-conn.close()
+    cursor.execute("SELECT id, title, rating FROM movies ORDER BY id")
+    print("After update/delete:", cursor.fetchall())
