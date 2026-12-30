@@ -12,23 +12,25 @@ My hands-on journey learning Python by building practical projects—progressing
 
 ## Completed Projects
 
-### CLI Library Management System (`07-projects/library_cli.py`)
-A command-line library app with persistent storage using JSON.
+### CLI Library Management System (`07-projects/02-apis-and-automation/library_cli.py`)
+A command-line library app with persistent SQLite storage (`library.db`) and live Open Library API lookup.
 
 **Features:**
-- View books with numbered list, status, and borrower info
-- Add books (with empty-input and duplicate-title checks)
-- Remove, borrow, and return books by number (with input validation)
-- Case-insensitive partial title search
-- Automatic save/load using `books.json`
+- Bordered terminal menu with live catalog stats (`Total | Available | Borrowed`)
+- View books with optional status filter (`All`, `Available`, `Borrowed`)
+- Add books via Open Library API lookup (with duplicate-title detection)
+- Remove (with confirmation), borrow, and return books with `0` to cancel
+- Case-insensitive title and author search using SQL `LIKE`
+- Persistent SQLite storage with script-relative `library.db` path and context managers
 
 **Concepts Practiced:**
-- Functions & reusable helper functions (`pick_book()`)
-- Lists & dictionaries
-- File I/O with `json` (`load` / `dump`)
-- Loops (`while`, `for`, `enumerate`)
-- Error handling (`try` / `except FileNotFoundError`, `ValueError`)
+- SQLite CRUD (`CREATE TABLE`, `INSERT`, `SELECT`, `UPDATE`, `DELETE`) & parameterized `?` queries
+- HTTP API calls with `requests` (`timeout`, `RequestException` handling)
+- Reusable helper functions (`pick_book()`, `display_book_list()`)
+- Entry-point guards (`if __name__ == "__main__":`) and graceful `Ctrl+C` exit
 
 ## How to Run
 ```bash
-python 07-projects/library_cli.py
+pip install -r requirements.txt
+python 07-projects/02-apis-and-automation/library_cli.py
+```
