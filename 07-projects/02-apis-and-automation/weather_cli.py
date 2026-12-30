@@ -52,6 +52,14 @@ def init_db():
                 fetched_at TEXT NOT NULL
             )
         """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS favorites (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL UNIQUE,
+                lat REAL NOT NULL,
+                lon REAL NOT NULL
+            )
+        """)
 
 
 def save_history(location, temperature, condition):
