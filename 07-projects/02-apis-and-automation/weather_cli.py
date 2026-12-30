@@ -193,6 +193,13 @@ def clear_history():
     print(f"Cleared {deleted} history record(s).")
 
 
+def format_temperature(temp_c, unit="C"):
+    if unit == "F":
+        temp_f = (temp_c * 9 / 5) + 32
+        return f"{temp_f:.1f} F"
+    return f"{temp_c:.1f} C"
+
+
 def format_time(iso_time):
     try:
         dt = datetime.fromisoformat(iso_time)
@@ -301,7 +308,7 @@ def get_custom_coordinates():
     return lat, lon
 
 
-def display_weather(name, data, source):
+def display_weather(name, data, source, temp_unit="C"):
     current = data["current"]
     units = data["current_units"]
     tz_name = data.get("timezone", "Unknown")
@@ -313,7 +320,7 @@ def display_weather(name, data, source):
     rows = [
         ("Updated", f"{last_updated} ({tz_name} / {tz_abbr})"),
         ("Condition", condition),
-        ("Temperature", f"{current['temperature_2m']}{units['temperature_2m']}"),
+        ("Temperature", format_temperature(current["temperature_2m"], temp_unit)),
         ("Humidity", f"{current['relative_humidity_2m']}{units['relative_humidity_2m']}"),
         ("Precipitation", f"{current['precipitation']} {units['precipitation']}"),
         ("Wind Speed", f"{current['wind_speed_10m']} {units['wind_speed_10m']}"),
@@ -348,13 +355,13 @@ CITIES = {
 }
 
 
-def display_menu(cache, now):
+def display_menu(cache, now, temp_unit="C"):
     width = 46
     border = "=" * width
     divider = "-" * width
 
     print(f"\n{border}")
-    print(f"| {'Philippine Weather CLI'.center(width - 4)} |")
+    print(f"| {f'Philippine Weather CLI ({temp_unit})'.center(width - 4)} |")
     print(divider)
     print(f"| {'Preset Cities':<{width - 4}} |")
     for key, (name, lat, lon) in CITIES.items():
@@ -375,18 +382,24 @@ def display_menu(cache, now):
     print(f"| {'  9. Clear history':<{width - 4}} |")
     print(f"| {' 10. Exit':<{width - 4}} |")
     print(border)
-    print("Tip: Append 'r' to force refresh (e.g., 1r)")
+    print("Tip: Append 'r' to force refresh (e.g., 1r) | Type 'u' to toggle C/F")
 
 
 def main():
     cache = {}
+    temp_unit = "C"
     init_db()
 
     try:
         while True:
-            display_menu(cache, time.time())
+            display_menu(cache, time.time(), temp_unit)
 
-            choice = input("Choose an option (1-10): ").strip().lower()
+            choice = input("Choose an option (1-10 or u): ").strip().lower()
+
+            if choice == "u":
+                temp_unit = "F" if temp_unit == "C" else "C"
+                print(f"Switched temperature unit to {temp_unit}.")
+                continue
 
             force_refresh = choice.endswith("r") and choice != "r"
             if force_refresh:
@@ -456,7 +469,7 @@ def main():
                 source = "live API (forced)" if force_refresh else "live API"
 
             if data:
-                display_weather(name, data, source)
+                display_weather(name, data, source, temp_unit)
                 input("\nPress Enter to return to menu...")
     except (KeyboardInterrupt, EOFError):
         print("\n\nGoodbye!")
