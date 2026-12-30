@@ -1,7 +1,12 @@
 import requests
 
 url = "https://catfact.ninja/fact"
-response = requests.get(url)
+
+try:
+    response = requests.get(url, timeout=10)
+except requests.RequestException as err:
+    print(f"[!] Network error: {err}")
+    raise SystemExit(1)
 
 print("Status code:", response.status_code)
 
