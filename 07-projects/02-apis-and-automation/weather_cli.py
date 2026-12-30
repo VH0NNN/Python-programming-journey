@@ -148,6 +148,7 @@ def save_history(location, temperature, condition):
 
 
 def view_history():
+    keyword = input("Filter history by city (Enter for all): ").strip()
     with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT COUNT(*) FROM history")
@@ -160,23 +161,39 @@ def view_history():
             LIMIT 1
         """)
         top_row = cursor.fetchone()
-        cursor.execute("""
-            SELECT location, temperature, condition, fetched_at
-            FROM history
-            ORDER BY id DESC
-            LIMIT 10
-        """)
+        if keyword:
+            pattern = f"%{keyword}%"
+            cursor.execute(
+                """
+                SELECT location, temperature, condition, fetched_at
+                FROM history
+                WHERE LOWER(location) LIKE LOWER(?)
+                ORDER BY id DESC
+                LIMIT 10
+                """,
+                (pattern,),
+            )
+        else:
+            cursor.execute("""
+                SELECT location, temperature, condition, fetched_at
+                FROM history
+                ORDER BY id DESC
+                LIMIT 10
+            """)
         rows = cursor.fetchall()
 
     if not rows:
-        print("\nNo weather history yet.")
+        if keyword:
+            print(f"\n[!] No weather history matching '{keyword}'.")
+        else:
+            print("\nNo weather history yet.")
         return
 
     lines = [
         f"{i}. {location} - {temp}, {condition} ({fetched_at})"
         for i, (location, temp, condition, fetched_at) in enumerate(rows, start=1)
     ]
-    title = "Recent Weather History"
+    title = f"Weather History: {keyword}" if keyword else "Recent Weather History"
     summary = f"Total lookups: {total}"
     if top_row:
         summary = f"{summary} | Top: {top_row[0]} ({top_row[1]}x)"
