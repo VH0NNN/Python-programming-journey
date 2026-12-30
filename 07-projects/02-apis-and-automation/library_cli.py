@@ -37,16 +37,27 @@ def init_db():
             )
 
 
-def get_all_books(status_filter=None):
+SORT_COLUMNS = {
+    "id": "id",
+    "title": "LOWER(title)",
+    "author": "LOWER(author)",
+    "year": "year",
+}
+
+
+def get_all_books(status_filter=None, sort_by="id"):
+    order_clause = SORT_COLUMNS.get(sort_by, "id")
     with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
         if status_filter:
             cursor.execute(
-                "SELECT id, title, author, year, status, borrower, borrowed_at FROM books WHERE status = ? ORDER BY id",
+                f"SELECT id, title, author, year, status, borrower, borrowed_at FROM books WHERE status = ? ORDER BY {order_clause}",
                 (status_filter,),
             )
         else:
-            cursor.execute("SELECT id, title, author, year, status, borrower, borrowed_at FROM books ORDER BY id")
+            cursor.execute(
+                f"SELECT id, title, author, year, status, borrower, borrowed_at FROM books ORDER BY {order_clause}"
+            )
         return cursor.fetchall()
 
 
@@ -138,23 +149,28 @@ def display_book_list(title_text, books):
 def view_books():
     filter_choice = input("Filter ([A]ll / [V]ailable / [B]orrowed, Enter for All): ").strip().lower()
     if filter_choice in ("", "a", "all"):
-        books = get_all_books()
+        status_filter = None
         heading = "Library Catalog (All)"
     elif filter_choice in ("v", "available"):
-        books = get_all_books("available")
+        status_filter = "available"
         heading = "Library Catalog (Available)"
     elif filter_choice in ("b", "borrowed"):
-        books = get_all_books("borrowed")
+        status_filter = "borrowed"
         heading = "Library Catalog (Borrowed)"
     else:
         print("[!] Invalid filter. Showing all books.")
-        books = get_all_books()
+        status_filter = None
         heading = "Library Catalog (All)"
 
+    sort_choice = input("Sort by ([I]d / [T]itle / [A]uthor / [Y]ear, Enter for Id): ").strip().lower()
+    sort_map = {"": "id", "i": "id", "id": "id", "t": "title", "title": "title", "a": "author", "author": "author", "y": "year", "year": "year"}
+    sort_by = sort_map.get(sort_choice, "id")
+
+    books = get_all_books(status_filter=status_filter, sort_by=sort_by)
     if not books:
         print("\nNo books match that filter.")
         return
-    display_book_list(heading, books)
+    display_book_list(f"{heading} - by {sort_by}", books)
 
 
 def pick_book(prompt):
