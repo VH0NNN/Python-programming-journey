@@ -79,9 +79,13 @@ def fetch_book_info(title):
         print(f"{i}. {title_text} — {authors[0]} ({year})")
 
     try:
-        choice = int(input("Pick a book number (or 0 to cancel): "))
+        choice = int(input("Pick a book number (or 0 to cancel): ").strip())
     except ValueError:
-        print("Invalid input.")
+        print("[!] Invalid input.")
+        return None
+
+    if choice == 0:
+        print("Selection cancelled.")
         return None
 
     if 1 <= choice <= len(docs):
@@ -92,6 +96,7 @@ def fetch_book_info(title):
             "year": str(selected.get("first_publish_year", "Unknown")),
         }
 
+    print("[!] Invalid selection.")
     return None
 
 
@@ -143,7 +148,7 @@ def pick_book(prompt):
 def add_book():
     title = input("Enter book title: ").strip()
     if not title:
-        print("Title cannot be empty.")
+        print("[!] Title cannot be empty.")
         return
 
     info = fetch_book_info(title)
@@ -155,7 +160,7 @@ def add_book():
         cursor = conn.cursor()
         cursor.execute("SELECT id FROM books WHERE LOWER(title) = LOWER(?)", (info["title"],))
         if cursor.fetchone():
-            print("That book already exists.")
+            print("[!] That book already exists.")
             return
 
         cursor.execute(
@@ -213,7 +218,7 @@ def borrow_book():
         if status == "available":
             new_borrower = input("Enter borrower's name: ").strip()
             if not new_borrower:
-                print("Borrower name cannot be empty.")
+                print("[!] Borrower name cannot be empty.")
                 return
             with sqlite3.connect(DB_NAME) as conn:
                 cursor = conn.cursor()
@@ -223,7 +228,7 @@ def borrow_book():
                 )
             print(f"Borrowed: {title} by {new_borrower}")
         else:
-            print(f"That book is already borrowed by {borrower}.")
+            print(f"[!] That book is already borrowed by {borrower}.")
 
 
 def return_book():
@@ -239,7 +244,7 @@ def return_book():
                 )
             print("Returned:", title)
         else:
-            print("That book is already available.")
+            print("[!] That book is already available.")
 
 
 def display_menu():
