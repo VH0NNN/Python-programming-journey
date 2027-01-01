@@ -41,7 +41,7 @@ A terminal weather dashboard powered by Open-Meteo and OpenStreetMap Nominatim w
 **Features:**
 - Preset Philippine cities with live `[cached Xs]` badges and `r` force-refresh flag
 - City name search and custom latitude/longitude lookup with reverse geocoding
-- Readable 12-hour timestamps, WMO weather code descriptions, and bordered card UI
+- Readable 12-hour timestamps, WMO weather code descriptions.
 - Persistent SQLite history (`view_history` & `clear_history`)
 
 ## How to Run
