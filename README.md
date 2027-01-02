@@ -24,7 +24,7 @@ A command-line library app with persistent SQLite storage (`library.db`) and liv
 **Features:**
 - Bordered terminal menu with live catalog stats (`Total | Available | Borrowed`)
 - View books with optional status filter (`All`, `Available`, `Borrowed`)
-- Add books via Open Library API lookup (with duplicate-title detection)
+- Adds books via Open Library API lookup (with duplicate-title detection)
 - Remove (with confirmation), borrow, and return books with `0` to cancel
 - Case-insensitive title and author search using SQL `LIKE`
 - Persistent SQLite storage with script-relative `library.db` path and context managers
